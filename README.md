@@ -1,3 +1,7 @@
+> **Traducción en curso:** esta rama todavía no está completamente traducida al español.
+> Por ahora están traducidos `TRILHA-DE-ESTUDO.md`, `tooling/README.md` y
+> `products/field-automation/docs/kb/README.md`; los demás documentos siguen en portugués.
+
 <p align="center">
   <img src="libs/web/erm-design-system/public/brand/hero/erm_brazil_001.jpg" alt="ERM Brasil" width="100%"/>
 </p>

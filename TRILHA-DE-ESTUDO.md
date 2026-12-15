@@ -1,72 +1,72 @@
-# Trilha de estudo do monorepo
+# Ruta de estudio del monorepositorio
 
-Este guia organiza os documentos copiados para estudo. Siga as etapas na ordem. As etapas sobre o produto de campo e o kit são opcionais, conforme o seu objetivo.
+Esta guía organiza los documentos copiados para estudiar. Sigue las etapas en orden. Las etapas sobre el producto de campo y el kit son opcionales, según tu objetivo.
 
-## Diagrama do caminho
+## Diagrama del recorrido
 
 ```mermaid
 flowchart TD
-    A["1. README: visão geral"] --> B["2. CONTRIBUTING: fluxo de trabalho"]
-    B --> C["3. KB: índice e mapa do código"]
-    C --> D["4. Guia visual e arquitetura"]
-    D --> E["5. Tooling e comandos"]
-    E --> F["6. Branches, versões e deploy"]
-    F --> G["7. Produto de campo (opcional)"]
-    A -. "Projeto em repositório separado" .-> H["Kit de convenções (opcional)"]
-    A -. "Trabalho com frontend" .-> I["Frontend React (opcional)"]
+    A["1. README: visión general"] --> B["2. CONTRIBUTING: flujo de trabajo"]
+    B --> C["3. KB: índice y mapa del código"]
+    C --> D["4. Guía visual y arquitectura"]
+    D --> E["5. Herramientas y comandos"]
+    E --> F["6. Ramas, versiones y despliegue"]
+    F --> G["7. Producto de campo (opcional)"]
+    A -. "Proyecto en repositorio separado" .-> H["Kit de convenciones (opcional)"]
+    A -. "Trabajo con frontend" .-> I["Frontend React (opcional)"]
 ```
 
 ## Etapas
 
-### 1. Conhecer o monorepo
+### 1. Conocer el monorepositorio
 
-Leia [README.md](README.md).
+Lee [README.md](README.md).
 
-**Objetivo:** entender que `apps/` executa, `products/` contém regras de um produto e `libs/` guarda componentes reutilizáveis.
+**Objetivo:** entender que `apps/` ejecuta, `products/` contiene reglas de un producto y `libs/` guarda componentes reutilizables.
 
-### 2. Aprender o fluxo de contribuição
+### 2. Aprender el flujo de contribución
 
-Leia [CONTRIBUTING.md](CONTRIBUTING.md), começando por preparação da máquina e mapa do repositório. Depois estude issue, branch, testes, PR, versões e deploy.
+Lee [CONTRIBUTING.md](CONTRIBUTING.md), empezando por la preparación de la máquina y el mapa del repositorio. Después estudia las issues, ramas, pruebas, PR, versiones y despliegue.
 
-**Objetivo:** saber como uma mudança vai da issue até a revisão e o merge.
+**Objetivo:** saber cómo pasa un cambio desde la issue hasta la revisión y el merge.
 
-### 3. Aprender a consultar a base de conhecimento
+### 3. Aprender a consultar la base de conocimiento
 
-Leia a [KB da plataforma](docs/kb/README.md), o [mapa do código](docs/kb/mapa-codigo.md) e o [mapa das fontes](docs/kb/fontes/README.md).
+Lee la [KB de la plataforma](docs/kb/README.md), el [mapa del código](docs/kb/mapa-codigo.md) y el [mapa de las fuentes](docs/kb/fontes/README.md).
 
-**Objetivo:** encontrar rapidamente a pasta ou o documento certo antes de explorar o código.
+**Objetivo:** encontrar rápidamente la carpeta o el documento adecuado antes de explorar el código.
 
-### 4. Entender a arquitetura
+### 4. Entender la arquitectura
 
-Comece pelo [guia visual convertido para Markdown](docs/onboarding/br-automation-por-dentro.md). Depois leia a [referência de arquitetura](docs/ARQUITETURA.md) e aprofunde-se na [aula de arquitetura](docs/onboarding/arquitetura-monorepo.md).
+Empieza por la [guía visual convertida a Markdown](docs/onboarding/br-automation-por-dentro.md). Después lee la [referencia de arquitectura](docs/ARQUITETURA.md) y profundiza en la [clase de arquitectura](docs/onboarding/arquitetura-monorepo.md).
 
-**Objetivo:** entender as dependências entre unidades e as camadas dentro de cada unidade.
+**Objetivo:** entender las dependencias entre unidades y las capas dentro de cada unidad.
 
-### 5. Conhecer as ferramentas de desenvolvimento
+### 5. Conocer las herramientas de desarrollo
 
-Leia o [README do tooling](tooling/README.md).
+Lee el [README de tooling](tooling/README.md).
 
-**Objetivo:** saber para que servem os comandos `uv run dev`, como verificar o estado do repositório e como simular a criação de uma unidade com `--dry-run`.
+**Objetivo:** saber para qué sirven los comandos `uv run dev`, cómo verificar el estado del repositorio y cómo simular la creación de una unidad con `--dry-run`.
 
-### 6. Entender o caminho até a entrega
+### 6. Entender el camino hasta la entrega
 
-Leia a [estratégia de branches](docs/branch-strategy.md) e o [guia de versionamento e deploy](docs/versionamento-e-deploy.md).
+Lee la [estrategia de ramas](docs/branch-strategy.md) y la [guía de versionado y despliegue](docs/versionamento-e-deploy.md).
 
-**Objetivo:** entender branches, PRs, versões independentes, releases e promoção do artefato para o Fabric.
+**Objetivo:** entender las ramas, los PR, las versiones independientes, los releases y la promoción del artefacto a Fabric.
 
-### 7. Aprofundar no produto de campo (opcional)
+### 7. Profundizar en el producto de campo (opcional)
 
-Se você for trabalhar no produto de campo, leia o [README do produto](products/field-automation/README.md), o [estado atual](products/field-automation/docs/estado-atual.md) e a [KB do produto](products/field-automation/docs/kb/README.md).
+Si vas a trabajar en el producto de campo, lee el [README del producto](products/field-automation/README.md), el [estado actual](products/field-automation/docs/estado-atual.md) y la [KB del producto](products/field-automation/docs/kb/README.md).
 
-**Objetivo:** separar as regras específicas do campo das regras gerais da plataforma.
+**Objetivo:** separar las reglas específicas de campo de las reglas generales de la plataforma.
 
-## Trilhas opcionais
+## Rutas opcionales
 
-- **Repositório separado:** veja no [README.md](README.md) a seção sobre copiar o kit. Esse caminho é secundário; projetos `davbr` da mesma stack pertencem ao monorepo.
-- **Frontend:** consulte no [README.md](README.md) a seção de frontend React e identidade ERM.
+- **Repositorio separado:** consulta en [README.md](README.md) la sección sobre copiar el kit. Este camino es secundario; los proyectos `davbr` de la misma stack pertenecen al monorepositorio.
+- **Frontend:** consulta en [README.md](README.md) la sección de frontend React e identidad ERM.
 
-## Arquivos incluídos
+## Archivos incluidos
 
-Os documentos foram copiados mantendo a estrutura de pastas do repositório. O guia visual HTML foi convertido para Markdown; sua versão interativa original não foi copiada.
+Los documentos se copiaron conservando la estructura de carpetas del repositorio. La guía visual HTML se convirtió a Markdown; su versión interactiva original no se copió.
 
-Estas cópias servem para estudo. Para confirmar o conteúdo mais recente, consulte o [repositório original](../Br-Automation/README.md).
+Estas copias sirven para estudiar. Para confirmar el contenido más reciente, consulta el [repositorio original](../Br-Automation/README.md).
