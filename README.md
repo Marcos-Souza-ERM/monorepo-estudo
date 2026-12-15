@@ -1,6 +1,5 @@
 > **Traducción en curso:** esta rama todavía no está completamente traducida al español.
-> Por ahora están traducidos `TRILHA-DE-ESTUDO.md`, `tooling/README.md` y
-> `products/field-automation/docs/kb/README.md`; los demás documentos siguen en portugués.
+> Los documentos `CONTRIBUTING.md` y `docs/onboarding/arquitetura-monorepo.md` siguen pendientes.
 
 <p align="center">
   <img src="libs/web/erm-design-system/public/brand/hero/erm_brazil_001.jpg" alt="ERM Brasil" width="100%"/>
@@ -11,308 +10,313 @@
 </p>
 
 <h1 align="center">Br-Automation</h1>
-<p align="center"><strong>Monorepo do time de automação da ERM Brasil — biblioteca <code>davbr</code> + convenções de projeto</strong></p>
+<p align="center"><strong>Monorepositorio del equipo de automatización de ERM Brasil — biblioteca <code>davbr</code> + convenciones de proyecto</strong></p>
 
-## O que é este repositório
+## Qué es este repositorio
 
-`Br-Automation` é **a plataforma viva** de automação da ERM Brasil: **um monorepo só**, onde
-produtos, apps e as bibliotecas `davbr_*` crescem lado a lado e compartilham o mesmo código.
-Projeto novo da família **não vira um repositório novo** — vira uma **unidade nova aqui dentro**
-(`uv run dev new`), herdando tudo o que já existe.
+`Br-Automation` es **la plataforma viva** de automatización de ERM Brasil: **un único monorepositorio**,
+donde productos, apps y las librerías `davbr_*` crecen lado a lado y comparten el mismo código.
+Un proyecto nuevo de la familia **no se convierte en un repositorio nuevo**, sino en una **unidad
+nueva aquí dentro** (`uv run dev new`), que hereda todo lo que ya existe.
 
-Ele **também carrega** um kit de convenções reaproveitáveis — base de conhecimento, protocolo de
-decisão, branch/CI e um frontend com a identidade ERM. Elas nasceram aqui e ficam disponíveis para
-**copiar** quando um trabalho realmente precisar viver num repositório à parte.
+También **contiene** un kit de convenciones reutilizables: base de conocimiento, protocolo de
+decisión, ramas/CI y un frontend con la identidad ERM. Nacieron aquí y están disponibles para
+**copiarlas** cuando un trabajo realmente necesita vivir en un repositorio separado.
 
-> **Duas naturezas, uma principal.** O coração deste repo é a **plataforma viva** — cresce no
-> próprio lugar. As convenções são o **secundário**: um kit para *copiar* quando um projeto for
-> genuinamente separado (outra linguagem, deploy ou produto à parte).
+> **Dos naturalezas, una principal.** El corazón de este repositorio es la **plataforma viva**: crece
+> en el mismo lugar. Las convenciones son lo **secundario**: un kit para *copiar* cuando un proyecto
+> está genuinamente separado (otro lenguaje, despliegue o producto independiente).
 
-## A plataforma (monorepo davbr) — o principal
+## La plataforma (monorepositorio davbr) — lo principal
 
-Todo projeto da família `davbr` que compartilha a stack **vive neste monorepo**, dividido em três
-tipos de lugar:
+Cada proyecto de la familia `davbr` que comparte la stack **vive en este monorepositorio**, dividido
+en tres tipos de ubicación:
 
-| Pasta | O que guarda | Hoje |
+| Carpeta | Qué guarda | Hoy |
 |---|---|---|
-| `apps/<produto>/<app>/` | o que sobe sozinho (job, API, CLI, site): lê o ambiente, monta e executa | `field-automation/field-sync-job`, o job do campo no Fabric |
-| `products/<produto>/` | as regras e o vocabulário de um produto | `field-automation` (`davbr_field_automation`) |
-| `libs/` | o que é reutilizável entre produtos: plataforma, integrações, capacidades e domínios genéricos | 10 libs Python `davbr_*` e o design system ERM |
+| `apps/<produto>/<app>/` | lo que se ejecuta por sí solo (job, API, CLI, sitio): lee el entorno, construye y ejecuta | `field-automation/field-sync-job`, el job de campo en Fabric |
+| `products/<produto>/` | las reglas y el vocabulario de un producto | `field-automation` (`davbr_field_automation`) |
+| `libs/` | lo que es reutilizable entre productos: plataforma, integraciones, capacidades y dominios genéricos | 10 librerías Python `davbr_*` y el design system ERM |
 
-A dependência só desce (app → produto → libs), fiscalizada por ferramenta. Cada unidade tem
-**versão própria** e sobe sozinha; o app só muda de versão no release, depois dos testes.
+La dependencia solo desciende (app → producto → libs), supervisada por una herramienta. Cada unidad
+tiene **su propia versión** y se ejecuta por sí sola; la app solo cambia de versión en el release,
+después de las pruebas.
 
-- **Comece por aqui:** [CONTRIBUTING.md](CONTRIBUTING.md), o passo a passo de ponta a ponta
-  (máquina, issue, branch, PR, barreiras, versão, deploy no Fabric), e o guia visual
+- **Empieza aquí:** [CONTRIBUTING.md](CONTRIBUTING.md), el paso a paso de extremo a extremo
+  (máquina, issue, rama, PR, barreras, versión, despliegue en Fabric), y la guía visual
   [docs/onboarding/br-automation-por-dentro.html](docs/onboarding/br-automation-por-dentro.html):
-  o mapa das pastas, as regras e uma rodada do job, numa página interativa. O GitHub não desenha
-  HTML: baixe o arquivo (ou abra pelo clone) e abra no navegador.
-- **Arquitetura** (tipos de unidade, regra entre eles, camadas, quem fiscaliza):
-  [docs/ARQUITETURA.md](docs/ARQUITETURA.md). A explicação longa, com o porquê de cada regra:
+  el mapa de las carpetas, las reglas y una ejecución del job, en una página interactiva. GitHub no
+  muestra HTML: descarga el archivo (o ábrelo desde el clon) y ábrelo en el navegador.
+- **Arquitectura** (tipos de unidad, reglas entre ellas, capas, quién supervisa):
+  [docs/ARQUITETURA.md](docs/ARQUITETURA.md). La explicación extensa, con el porqué de cada regla:
   [docs/onboarding/arquitetura-monorepo.md](docs/onboarding/arquitetura-monorepo.md).
-- **Versão, release e deploy** (versão por unidade, release do app com teste, BOM com hash,
-  homologação e produção): [docs/versionamento-e-deploy.md](docs/versionamento-e-deploy.md).
-- **Onde fica cada coisa:** [docs/kb/mapa-codigo.md](docs/kb/mapa-codigo.md).
-- **O produto de campo** (estado, KB, guia de agente):
+- **Versión, release y despliegue** (versión por unidad, release de la app con pruebas, BOM con hash,
+  homologación y producción): [docs/versionamento-e-deploy.md](docs/versionamento-e-deploy.md).
+- **Dónde está cada cosa:** [docs/kb/mapa-codigo.md](docs/kb/mapa-codigo.md).
+- **El producto de campo** (estado, KB, guía de agente):
   [products/field-automation/README.md](products/field-automation/README.md).
 
 ```bash
-uv sync --group dev --group test               # o ambiente (sempre com os grupos)
-uv run dev new <kind> <id> --depends-on <ids>  # unidade nova (ver tooling/README.md)
-uv run dev check                               # manifesto, gerados, import-linter e mypy
-uv run dev affected                            # unidades que a sua branch afeta
-uv run dev test --affected                     # os testes dessas unidades
-uv run dev bump <unidade> patch                # sobe SÓ essa unidade
-uv run dev release <app> patch                 # prova o prato (testes) e empacota para deploy
+uv sync --group dev --group test               # el entorno (siempre con los grupos)
+uv run dev new <kind> <id> --depends-on <ids>  # unidad nueva (véase tooling/README.md)
+uv run dev check                               # manifiesto, generados, import-linter y mypy
+uv run dev affected                            # unidades que afecta tu rama
+uv run dev test --affected                     # las pruebas de esas unidades
+uv run dev bump <unidade> patch                # incrementa SOLO esa unidad
+uv run dev release <app> patch                 # prueba el resultado y lo empaqueta para despliegue
 ```
 
-## Visão de futuro
+## Visión de futuro
 
-Hoje a plataforma é um **monolito modular**: unidades instaláveis, isoladas por fronteira de código
-travada por `import-linter`, todas no mesmo runtime, sem rede entre elas. Isso é **estratégia
-deliberada**: construir com fronteiras bem definidas primeiro e só extrair um serviço de rede
-quando houver motivo concreto (escala, time dono, cadência de deploy ou tecnologia diferente).
-Microsserviço é uma opção de extração, não uma meta
+Hoy la plataforma es un **monolito modular**: unidades instalables, aisladas por límites de código
+impuestos por `import-linter`, todas en el mismo runtime, sin red entre ellas. Es una **estrategia
+deliberada**: construir primero con límites bien definidos y extraer un servicio de red solo cuando
+haya un motivo concreto (escala, equipo responsable, cadencia de despliegue o tecnología diferente).
+Un microservicio es una opción de extracción, no una meta
 ([ADR 003](docs/kb/decisoes/003-microservico-e-opcao-nao-meta.md)).
 
-O que já aponta para esse caminho: cada **app** já é um processo implantável à parte; as **portas**
-já separam quem chama de quem implementa; e o **produto** não importa outro produto. O que faltaria
-para extrair um serviço (fronteira de dado no Lakehouse, contrato de rede no lugar da porta em
-memória) está na [aula de arquitetura](docs/onboarding/arquitetura-monorepo.md), seção 12.
+Lo que ya apunta en esa dirección: cada **app** ya es un proceso desplegable por separado; los
+**puertos** ya separan a quien llama de quien implementa; y el **producto** no importa otro producto.
+Lo que faltaría para extraer un servicio (límite de datos en Lakehouse, contrato de red en lugar
+del puerto en memoria) está en la [clase de arquitectura](docs/onboarding/arquitetura-monorepo.md),
+sección 12.
 
-## As convenções reaproveitáveis (kit) — o secundário
+## Las convenciones reutilizables (kit) — lo secundario
 
-Quatro peças que a plataforma já usa e que **um repositório novo e separado** pode copiar para
-nascer com o mesmo padrão ERM, em vez de reconstruí-las do zero:
+Cuatro piezas que la plataforma ya usa y que **un repositorio nuevo y separado** puede copiar para
+nacer con el mismo estándar ERM, en lugar de reconstruirlas desde cero:
 
-1. **Base de conhecimento destilada** (`docs/kb/`) — o resumo que a IA lê primeiro em vez de
-   reexplorar o código a cada sessão, e que uma pessoa nova lê antes do doc longo.
-2. **Protocolo de decisão auditável** (`.github/agents/`, `.claude/`) — todo gotcha, decisão ou
-   caminho não óbvio passa por um rito de dupla checagem antes de virar nota, em vez de depender do
-   palpite de quem estava plugado na hora.
-3. **Convenção de branch/CI pronta** (`.github/workflows/`, `scripts/`) — trunk-based, com a `main`
-   protegida por ruleset e PR obrigatório desde o primeiro commit, sem precisar reabrir essa
-   discussão a cada repositório novo.
-4. **Identidade ERM para sites** (`libs/web/erm-design-system`) e um **template de site React**
-   (`tooling/templates/react-web`): shell de navegação, tokens de design, logos e ícones oficiais
-   já extraídos da Plataforma Unificada ERM, para o projeto nascer parecendo ERM em vez de
-   genérico. Site novo: `uv run dev new app <produto>/<app> --runtime react-web`.
+1. **Base de conocimiento destilada** (`docs/kb/`): el resumen que la IA lee primero en vez de
+   volver a explorar el código en cada sesión, y que una persona nueva lee antes del documento extenso.
+2. **Protocolo de decisión auditable** (`.github/agents/`, `.claude/`): cada problema, decisión o
+   camino no obvio pasa por un rito de doble comprobación antes de convertirse en nota, en vez de
+   depender de la intuición de quien estaba conectado en ese momento.
+3. **Convención de ramas/CI lista** (`.github/workflows/`, `scripts/`): trunk-based, con `main`
+   protegida por ruleset y PR obligatorio desde el primer commit, sin tener que reabrir la discusión
+   en cada repositorio nuevo.
+4. **Identidad ERM para sitios** (`libs/web/erm-design-system`) y una **plantilla de sitio React**
+   (`tooling/templates/react-web`): shell de navegación, tokens de diseño, logos e iconos oficiales
+   ya extraídos de la Plataforma Unificada ERM, para que el proyecto nazca con apariencia ERM en vez
+   de genérica. Sitio nuevo: `uv run dev new app <produto>/<app> --runtime react-web`.
 
-A instalação dessas convenções num repositório separado está em [Como copiar o kit para um repositório separado](#como-copiar-o-kit-para-um-repositório-separado).
+La instalación de estas convenciones en un repositorio separado se explica en [Cómo copiar el kit a un repositorio separado](#cómo-copiar-el-kit-a-un-repositorio-separado).
 
-## Visão geral
+## Visión general
 
 ```mermaid
 flowchart TB
-    subgraph REPO["Br-Automation — plataforma viva (monorepo davbr)"]
+    subgraph REPO["Br-Automation — plataforma viva (monorepositorio davbr)"]
         direction LR
-        UNITS["apps/ · products/ · libs/<br/>as unidades crescem aqui"]
+        UNITS["apps/ · products/ · libs/<br/>las unidades crecen aquí"]
         TOOL["tooling/ (uv run dev)<br/>scaffold · check · bump · release"]
-        KIT["convenções (kit)<br/>docs/kb · .claude · .github · libs/web"]
+        KIT["convenciones (kit)<br/>docs/kb · .claude · .github · libs/web"]
     end
-    NEW["Projeto davbr<br/>mesma stack"] -->|"vira uma unidade aqui dentro"| UNITS
-    REPO -. "copiar as convenções" .-> SEP["Repositório separado<br/>outra linguagem / produto à parte"]
+    NEW["Proyecto davbr<br/>misma stack"] -->|"se convierte en una unidad aquí dentro"| UNITS
+    REPO -. "copiar las convenciones" .-> SEP["Repositorio separado<br/>otro lenguaje / producto independiente"]
 ```
 
-## O que tem aqui
+## Qué hay aquí
 
-```
-apps/field-automation/field-sync-job/   o job do campo (composition root) e os notebooks do Fabric
-products/field-automation/              o produto de campo: domínio, portas, casos de uso, adapters
-  docs/                                 a KB, o estado atual e o legado do produto
-  AGENTS.md                             o guia de quem trabalha no produto (pessoa ou IA)
+```text
+apps/field-automation/field-sync-job/   el job de campo (composition root) y los notebooks de Fabric
+products/field-automation/              el producto de campo: dominio, puertos, casos de uso, adapters
+  docs/                                 la KB, el estado actual y el legado del producto
+  AGENTS.md                             la guía de quien trabaja en el producto (persona o IA)
 libs/
-  platform/                             davbr_platform: configuração, log, http, tempo
+  platform/                             davbr_platform: configuración, log, http, tiempo
   integrations/                         davbr_arcgis, davbr_fabric, davbr_notifications
   capabilities/                         davbr_document_rendering, davbr_tabular_export, davbr_templating
   domains/                              davbr_workflow_execution, davbr_incremental_processing, davbr_artifact_lifecycle
-  web/erm-design-system/                @davbr/erm-design-system: a identidade ERM (SPEC-RM-51)
-tooling/                                `uv run dev`: manifesto unit.yaml, gates, afetados, scaffold, build, release
-  templates/                            os modelos do `dev new`: python-lib, fabric-job, fastapi-api, react-web
-deploy/fabric/                          BOM, instalador (bom_install.py) e publicação no Built-in
-tests/                                  testes do repositório: arquitetura, paridade, deploy
-scripts/                                templates em branco, validador de workflows, rulesets e GitHub
-.releases/                              o BOM de cada release de app
-pyproject.toml, uv.lock                 o workspace uv (Python 3.13) e o lock único
-.importlinter, .github/CODEOWNERS       GERADOS dos unit.yaml por `uv run dev gen`
-package.json, pnpm-workspace.yaml       o workspace Node: libs/web, o template e os sites
+  web/erm-design-system/                @davbr/erm-design-system: la identidad ERM (SPEC-RM-51)
+tooling/                                `uv run dev`: manifiesto unit.yaml, gates, afectados, scaffold, build, release
+  templates/                            las plantillas de `dev new`: python-lib, fabric-job, fastapi-api, react-web
+deploy/fabric/                          BOM, instalador (bom_install.py) y publicación en Built-in
+tests/                                  pruebas del repositorio: arquitectura, paridad, despliegue
+scripts/                                plantillas en blanco, validador de workflows, rulesets y GitHub
+.releases/                              el BOM de cada release de app
+pyproject.toml, uv.lock                 el workspace uv (Python 3.13) y el lock único
+.importlinter, .github/CODEOWNERS       GENERADOS desde unit.yaml por `uv run dev gen`
+package.json, pnpm-workspace.yaml       el workspace Node: libs/web, la plantilla y los sitios
 
 docs/
-  ARQUITETURA.md                        tipos de unidade, regra entre eles, camadas, quem fiscaliza
-  versionamento-e-deploy.md             versão por unidade, release do app, BOM, ambientes
-  onboarding/arquitetura-monorepo.md    a aula de arquitetura, com o porquê de cada regra
-  onboarding/br-automation-por-dentro.html  o guia visual: pastas, regras, rodada do job (abrir no navegador)
-  branch-strategy.md                    trunk-based: o modelo de branches e o gate por CI
-  kb/                                   a base de conhecimento da PLATAFORMA (índice: kb/README.md)
-    decisoes/                           as ADRs (001 a 018, menos as do produto)
-  planning/                             os planos e as specs da refatoração (refatoracao-monorepo/)
-  examples/                             o uso do app como biblioteca
-  legado/                               histórico: a absorção do campo e o resumo antigo
+  ARQUITETURA.md                        tipos de unidad, reglas entre ellos, capas, quién supervisa
+  versionamento-e-deploy.md             versión por unidad, release de la app, BOM, entornos
+  onboarding/arquitetura-monorepo.md    la clase de arquitectura, con el porqué de cada regla
+  onboarding/br-automation-por-dentro.html  la guía visual: carpetas, reglas, ejecución del job (abrir en navegador)
+  branch-strategy.md                    trunk-based: el modelo de ramas y el gate por CI
+  kb/                                   la base de conocimiento de la PLATAFORMA (índice: kb/README.md)
+    decisoes/                           las ADR (001 a 018, menos las del producto)
+  planning/                             los planes y las specs de la refactorización (refatoracao-monorepo/)
+  examples/                             el uso de la app como biblioteca
+  legado/                               historial: la absorción del campo y el resumen antiguo
 
-.claude/                                o hook de frescor da KB e o comando /kb-sync
+.claude/                                el hook de actualización de la KB y el comando /kb-sync
 .github/
-  agents/                               o agente e o protocolo de decisão A → B → C
-  prompts/kb-sync.prompt.md             o /kb-sync no Copilot Chat
-  workflows/ci.yml, release.yml         a CI (agregada no check "CI OK") e o release por app
+  agents/                               el agente y el protocolo de decisión A → B → C
+  prompts/kb-sync.prompt.md             el /kb-sync en Copilot Chat
+  workflows/ci.yml, release.yml         la CI (agregada en el check "CI OK") y el release por app
 ```
 
-## Como copiar o kit para um repositório separado
+## Cómo copiar el kit a un repositorio separado
 
-> Este é o caminho **secundário** — só quando o trabalho for genuinamente um repositório à parte
-> (outra linguagem, produto ou deploy separado). Projeto Python `davbr` da mesma stack **não** faz
-> isto: vira um pacote aqui mesmo (ver [A plataforma](#a-plataforma-monorepo-davbr--o-principal)).
+> Este es el camino **secundario**: solo cuando el trabajo sea genuinamente un repositorio separado
+> (otro lenguaje, producto o despliegue independiente). Un proyecto Python `davbr` de la misma stack
+> **no** hace esto: se convierte en un paquete aquí mismo (véase [La plataforma](#la-plataforma-monorepositorio-davbr--lo-principal)).
 
-1. Copie as pastas `docs/kb/`, `.claude/` e `.github/agents/` inteiras para a raiz do repositório
-   novo. Se o projeto já tiver `.claude/settings.json` ou `.github/agents/`, **funda o conteúdo** em
-   vez de sobrescrever — não descarte hooks/agentes que já existam lá.
-2. O hook de frescor **já funciona nos dois**: a documentação oficial do Copilot lista
-   `.claude/settings.json` como um dos locais que o próprio hook system dele lê (ao lado de
-   `.github/hooks/*.json`), então `kb-freshness.sh` roda igual em Claude Code e em Copilot no VS
-   Code — não precisa duplicar nem adaptar. O que **não** é compartilhado é o comando de barra:
-   `.claude/commands/kb-sync.md` só existe para o Claude Code. Por isso o kit já traz
-   `.github/prompts/kb-sync.prompt.md` — mesmo conteúdo, no formato que o Copilot Chat reconhece
+1. Copia las carpetas `docs/kb/`, `.claude/` y `.github/agents/` completas a la raíz del repositorio
+   nuevo. Si el proyecto ya tiene `.claude/settings.json` o `.github/agents/`, **fusiona el contenido**
+   en lugar de sobrescribirlo: no descartes hooks o agentes que ya existan allí.
+2. El hook de actualización **ya funciona en ambos**: la documentación oficial de Copilot indica
+   `.claude/settings.json` como uno de los lugares que lee su propio sistema de hooks (junto a
+   `.github/hooks/*.json`), por lo que `kb-freshness.sh` funciona igual en Claude Code y Copilot en
+   VS Code; no hace falta duplicarlo ni adaptarlo. Lo que **no** se comparte es el comando de barra:
+   `.claude/commands/kb-sync.md` solo existe para Claude Code. Por eso el kit ya incluye
+   `.github/prompts/kb-sync.prompt.md`, con el mismo contenido en el formato que Copilot Chat reconoce
    como `/kb-sync`.
-3. Cole o bloco abaixo no `CLAUDE.md` (ou equivalente) do projeto novo — é o que faz alguém (ou a
-   IA) *usar* a KB em vez de só ela existir parada no repositório:
+3. Pega el siguiente bloque en el `CLAUDE.md` (o equivalente) del proyecto nuevo: es lo que hace que
+   alguien (o la IA) *use* la KB en lugar de que solo exista en el repositorio:
 
    ```markdown
-   ## A regra da fonte destilada
+   ## La regla de la fuente destilada
 
-   `docs/kb/` é a **fonte destilada**: leia-a primeiro e só vá ao código ou aos docs longos quando
-   ela não responder. Ela não substitui `docs/` — resume e aponta. Quando divergirem, o **código**
-   vale; corrija a nota. Mapa das fontes longas: [docs/kb/fontes/README.md](docs/kb/fontes/README.md).
+   `docs/kb/` es la **fuente destilada**: léela primero y acude al código o a los documentos extensos
+   solo cuando no responda. No sustituye a `docs/`: resume y señala. Cuando difieran, prevalece el
+   **código**; corrige la nota. Mapa de las fuentes extensas: [docs/kb/fontes/README.md](docs/kb/fontes/README.md).
 
-   ## A regra de captura
+   ## La regla de captura
 
-   Ao terminar uma tarefa que produziu conhecimento não óbvio — um gotcha, uma decisão, um caminho
-   que custou para achar — **escreva a nota e avise depois**, em lista curta. Não pergunte se pode.
-   O diff do PR é onde se revisa, como em qualquer código.
+   Al terminar una tarea que produjo conocimiento no obvio — un problema, una decisión, un camino
+   que costó encontrar — **escribe la nota y avisa después**, en una lista breve. No preguntes si
+   puedes hacerlo. El diff del PR es donde se revisa, como en cualquier código.
 
-   **O que substitui a aprovação é o protocolo, não o palpite.** Decidir *se* vira nota, *qual* nota
-   e *onde* ela vai passa obrigatoriamente pelo rito A → B → C de
-   [.github/agents/skills/decision-protocol.md](.github/agents/skills/decision-protocol.md), com o
-   papel das empresas feito por
-   [.github/agents/software-engineer.agent.md](.github/agents/software-engineer.agent.md). Só depois
-   do protocolo é que se escreve.
+   **Lo que sustituye la aprobación es el protocolo, no la intuición.** Decidir *si* se convierte en
+   nota, *qué* nota y *dónde* va pasa obligatoriamente por el rito A → B → C de
+   [.github/agents/skills/decision-protocol.md](.github/agents/skills/decision-protocol.md), con el
+   papel de las empresas a cargo de
+   [.github/agents/software-engineer.agent.md](.github/agents/software-engineer.agent.md). Solo después
+   del protocolo se escribe.
 
-   A Empresa B tem **três perguntas obrigatórias** neste contexto:
+   La Empresa B tiene **tres preguntas obligatorias** en este contexto:
 
-   1. **Está fundamentada no código, ou só em outro documento?** Nota destilada de destilado é
-      repetição que envelhece em dobro. Se o assunto não foi verificado na fonte, o veredito é ler o
-      código primeiro — não escrever mais rápido.
-   2. **A KB já cobre isso?** Antes de declarar buraco, abra as notas vizinhas.
-   3. **Isso é conhecimento ou é mapa?** Documento que só precisa ser encontrado vira linha em
-      `docs/kb/fontes/README.md`, não nota. O número certo de notas novas é frequentemente zero.
+   1. **¿Está fundamentada en el código o solo en otro documento?** Una nota destilada de otra nota
+      destilada es repetición que envejece el doble. Si el asunto no se verificó en la fuente, el
+      veredicto es leer primero el código, no escribir más rápido.
+   2. **¿La KB ya cubre esto?** Antes de declarar una laguna, abre las notas vecinas.
+   3. **¿Esto es conocimiento o es un mapa?** Un documento que solo necesita encontrarse se convierte
+      en una línea en `docs/kb/fontes/README.md`, no en una nota. El número correcto de notas nuevas
+      suele ser cero.
 
-   Toda nota leva `cobre:` no frontmatter, com o caminho mais estreito que ainda a representa, e uma
-   linha no índice `docs/kb/README.md`; use o modelo em `docs/kb/templates/nota-padrao.md` (ou
-   `docs/kb/templates/decisao-padrao.md` para ADR).
+   Cada nota lleva `cobre:` en el frontmatter, con la ruta más específica que todavía la representa, y
+   una línea en el índice `docs/kb/README.md`; usa la plantilla en `docs/kb/templates/nota-padrao.md`
+   (o `docs/kb/templates/decisao-padrao.md` para ADR).
 
-   **Nunca** ponha em nota: valor de variável de ambiente, credencial, token, connection string, ID
-   de recurso/ambiente, caminho absoluto de máquina ou e-mail de pessoa. Notas vão para o git. Cite
-   o **nome** da variável, nunca o valor.
+   **Nunca** incluyas en una nota el valor de una variable de entorno, credencial, token, cadena de
+   conexión, ID de recurso o entorno, ruta absoluta de máquina o correo de una persona. Las notas van
+   a git. Cita el **nombre** de la variable, nunca el valor.
    ```
 
-   O rito A → B → C por trás desse parágrafo, resumido:
+   El rito A → B → C detrás de ese párrafo, resumido:
 
    ```mermaid
    sequenceDiagram
-       participant Dev as Pessoa/IA
-       participant A as Empresa A (proposta)
-       participant B as Empresa B (auditoria cética)
-       participant C as Empresa C (arbitragem)
-       Dev->>A: Formula a solução inicial
-       A->>B: Envia para auditoria
-       alt Convergência
-           B-->>Dev: Valida — segue para entrega
-       else Divergência
-           B->>C: Reporta a falha ou o caminho alternativo
-           C-->>Dev: Decide entre A e B, com base em dados
+       participant Dev as Persona/IA
+       participant A as Empresa A (propuesta)
+       participant B as Empresa B (auditoría escéptica)
+       participant C as Empresa C (arbitraje)
+       Dev->>A: Formula la solución inicial
+       A->>B: La envía para auditoría
+       alt Convergencia
+           B-->>Dev: Valida — continúa hacia la entrega
+       else Divergencia
+           B->>C: Informa del fallo o del camino alternativo
+           C-->>Dev: Decide entre A y B con base en datos
        end
    ```
 
-4. Preencha `docs/kb/glossario.md`, `docs/kb/gotchas.md`, `docs/kb/mapa-codigo.md` e
-   `docs/kb/fontes/README.md` conforme o projeto novo ganhar conteúdo real — eles nascem vazios de
-   propósito.
+4. Completa `docs/kb/glossario.md`, `docs/kb/gotchas.md`, `docs/kb/mapa-codigo.md` y
+   `docs/kb/fontes/README.md` a medida que el proyecto nuevo gane contenido real: nacen vacíos
+   deliberadamente.
 
-## Convenção de branches e CI
+## Convención de ramas y CI
 
-Todo projeto novo nasce trunk-based: só a `main`, que recebe mudança apenas por PR — nunca push
-direto. Passo a passo completo em [docs/branch-strategy.md](docs/branch-strategy.md); resumo:
+Cada proyecto nuevo nace trunk-based: solo `main`, que recibe cambios únicamente por PR, nunca
+mediante push directo. Paso a paso completo en [docs/branch-strategy.md](docs/branch-strategy.md); resumen:
 
-1. Copie `.github/workflows/ci.yml`, `scripts/setup-rulesets.sh` e `docs/branch-strategy.md` para o
-   repositório novo.
-2. Depois de criar o repositório no GitHub, rode `scripts/setup-rulesets.sh --apply` (exige
-   [GitHub CLI](https://cli.github.com/) instalada e autenticada com conta admin). Ele deixa só o
-   squash merge e cria os rulesets da `main` (PR, `CI OK`, revisão de CODEOWNERS, sem force-push) e
-   das tags de release `*@*`.
-3. Edite `.github/workflows/ci.yml`: no `Br-Automation` ele é a **CI real da plataforma** (lint,
-   import-linter, testes em Python 3.13 (3.14 informativo), segurança e build dos wheels do Fabric). Num
-   repositório separado, adapte os jobs à stack de destino — o esqueleto que vale copiar é o
-   agregado `CI OK` (job `ci-ok`), o único check que o ruleset exige.
+1. Copia `.github/workflows/ci.yml`, `scripts/setup-rulesets.sh` y `docs/branch-strategy.md` al
+   repositorio nuevo.
+2. Después de crear el repositorio en GitHub, ejecuta `scripts/setup-rulesets.sh --apply` (requiere
+   [GitHub CLI](https://cli.github.com/) instalada y autenticada con una cuenta de administrador).
+   Deja solo squash merge y crea los rulesets de `main` (PR, `CI OK`, revisión de CODEOWNERS, sin
+   force-push) y de las etiquetas de release `*@*`.
+3. Edita `.github/workflows/ci.yml`: en `Br-Automation` es la **CI real de la plataforma** (lint,
+   import-linter, pruebas en Python 3.13 (3.14 informativo), seguridad y build de los wheels de Fabric).
+   En un repositorio separado, adapta los jobs a la stack de destino: el esqueleto que conviene copiar
+   es el agregado `CI OK` (job `ci-ok`), la única comprobación que exige el ruleset.
 
-## Frontend (React + MVVM, identidade ERM)
+## Frontend (React + MVVM, identidad ERM)
 
 <p align="center">
   <img src="libs/web/erm-design-system/public/brand/hero/erm_brazil_004.jpg" alt="Hero ERM Brasil" width="49%"/>
   <img src="libs/web/erm-design-system/public/brand/hero/erm_brazil_013.jpg" alt="Hero ERM Brasil" width="49%"/>
 </p>
 
-Scaffold de frontend extraído do frontend da Plataforma Unificada ERM (leitura only — nenhuma
-modificação foi feita lá): mesma identidade visual, mesmo shell de navegação, mesma arquitetura
-MVVM. **A identidade ERM (cores, logos, tipografia, ícones) é sempre literal** — não genericize a
-marca; troque só o que é específico do negócio de origem.
+Scaffold de frontend extraído del frontend de la Plataforma Unificada ERM (solo lectura: no se hizo
+ninguna modificación allí): misma identidad visual, mismo shell de navegación, misma arquitectura
+MVVM. **La identidad ERM (colores, logos, tipografía, iconos) siempre es literal**: no conviertas la
+marca en genérica; cambia solo lo que es específico del negocio de origen.
 
-Composição do shell (`app/App.tsx`):
+Composición del shell (`app/App.tsx`):
 
 ```mermaid
 flowchart TB
-    TopBar["TopBar — faixa da marca"] --> AppRail["AppRail — rail de serviços (NAV_ITEMS)"]
-    AppRail --> Sidebar["Sidebar — itens do serviço ativo"]
-    Sidebar --> AppSheet["AppSheet — folha elevada com o conteúdo"]
-    AppSheet --> Screen["Screen — tela real do serviço (ex.: ExampleView)"]
-    HomeHub["HomeHub — home quando nenhum serviço está ativo"] -.-> AppSheet
+    TopBar["TopBar — franja de la marca"] --> AppRail["AppRail — rail de servicios (NAV_ITEMS)"]
+    AppRail --> Sidebar["Sidebar — elementos del servicio activo"]
+    Sidebar --> AppSheet["AppSheet — hoja elevada con el contenido"]
+    AppSheet --> Screen["Screen — pantalla real del servicio (ej.: ExampleView)"]
+    HomeHub["HomeHub — inicio cuando ningún servicio está activo"] -.-> AppSheet
 ```
 
-### O que veio literal (marca ERM)
+### Qué vino literalmente (marca ERM)
 
-- **Tokens de design** (`styles/erm.css` da lib): paleta oficial (verdes + Mint), tipografia
-  Cambria/Verdana, radius, sombras, todos com o motivo do valor documentado (contraste medido,
-  WCAG) — copiados sem alteração.
-- **Logos** (5 SVG) e **182 ícones oficiais** da biblioteca ERM em `public/brand/` da lib —
-  numerados (`General_001.svg` … `General_182.svg`), sem nome semântico. Escolha visualmente os
-  que fizerem sentido, ponha no `brand-icons.json` do site e rode `pnpm icons` para gerar o mapa
-  tipado.
-- **6 fotos de hero** (`public/brand/hero/`) usadas na faixa de entrada da home.
+- **Tokens de diseño** (`styles/erm.css` de la librería): paleta oficial (verdes + Mint), tipografía
+  Cambria/Verdana, radius y sombras, todos con el motivo del valor documentado (contraste medido,
+  WCAG), copiados sin alteraciones.
+- **Logos** (5 SVG) y **182 iconos oficiales** de la biblioteca ERM en `public/brand/` de la
+  librería, numerados (`General_001.svg` … `General_182.svg`), sin nombre semántico. Elige visualmente
+  los que tengan sentido, ponlos en `brand-icons.json` del sitio y ejecuta `pnpm icons` para generar
+  el mapa tipado.
+- **6 fotos de hero** (`public/brand/hero/`) usadas en la franja de entrada del inicio.
 
-### O que veio como padrão, não como cópia literal
+### Qué vino como estándar, no como copia literal
 
-- **Shell de navegação** (`TopBar` + `AppRail` + `Sidebar` + `AppSheet` + `HomeHub`): rail de
-  ícones que no desktop fica na lateral e no celular (≤900px) vira barra fixa no rodapé — o mesmo
-  conceito do SharePoint/Minerva da ERM. A quantidade de ícones é dirigida por `lib/nav.ts`
-  (`NAV_ITEMS`): 1 item = 1 ícone; sem RBAC embutido, os componentes só recebem a lista já pronta.
-- **Arquitetura MVVM**: `models/` (contratos), `views/` (telas), `lib/` (regras puras/config),
-  `i18n/` (catálogo + provider). Sem router e sem lib de UI — navegação é estado, do jeito que o
-  projeto de origem decidiu (evita dependência grande para um shell de poucos componentes).
-- **Tela de exemplo** (`views/example/ExampleView.tsx`) e a navegação de exemplo (`lib/nav.ts`)
-  existem só para o padrão ficar visível rodando — apague e substitua pelas telas reais do projeto.
+- **Shell de navegación** (`TopBar` + `AppRail` + `Sidebar` + `AppSheet` + `HomeHub`): rail de iconos
+  que en escritorio queda en el lateral y en el móvil (≤900px) se convierte en una barra fija en la
+  parte inferior; el mismo concepto de SharePoint/Minerva de ERM. La cantidad de iconos está dirigida
+  por `lib/nav.ts` (`NAV_ITEMS`): 1 elemento = 1 icono; sin RBAC integrado, los componentes solo
+  reciben la lista ya preparada.
+- **Arquitectura MVVM**: `models/` (contratos), `views/` (pantallas), `lib/` (reglas puras/configuración),
+  `i18n/` (catálogo + provider). Sin router ni librería de UI: la navegación es estado, como decidió
+  el proyecto de origen (evita una dependencia grande para un shell de pocos componentes).
+- **Pantalla de ejemplo** (`views/example/ExampleView.tsx`) y la navegación de ejemplo (`lib/nav.ts`)
+  existen solo para que el estándar sea visible al ejecutarse: bórralas y sustitúyelas por las
+  pantallas reales del proyecto.
 
-### O que **não** veio (decisão registrada)
+### Qué **no** vino (decisión registrada)
 
-- **RBAC de renderização** (`Subject`, filtro de visibilidade por papel, porta `AuthProvider`) não
-  foi escafoldado — os papéis do projeto de origem são de negócio e não generalizam. O padrão fica
-  **recomendado** para quem for implementar autorização de verdade:
+- **RBAC de renderizado** (`Subject`, filtro de visibilidad por rol, puerto `AuthProvider`) no se
+  generó en el scaffold: los roles del proyecto de origen son de negocio y no se generalizan. El
+  estándar queda **recomendado** para quien implemente autorización real:
   [docs/kb/decisoes/001-rbac-de-renderizacao-recomendado.md](docs/kb/decisoes/001-rbac-de-renderizacao-recomendado.md).
 
-### Como começar um site novo
+### Cómo empezar un sitio nuevo
 
-1. `uv run dev new app <produto>/<app> --runtime react-web` (com `--dry-run` antes, para ver os
-   arquivos). O site nasce em `apps/<produto>/<app>`, ligado à `@davbr/erm-design-system`.
-2. `pnpm install` na raiz e `pnpm --filter @davbr/<app> build`: confirma que o site compila antes
-   de mexer.
-3. Edite `src/lib/nav.ts`: troque `NAV_ITEMS` pelos serviços e telas reais. Escolha os ícones
-   olhando os SVGs em `libs/web/erm-design-system/public/brand/icons/`, ponha no
-   `brand-icons.json` e rode `pnpm icons`.
-4. Apague `src/views/example/` e crie as views reais em `src/views/<dominio>/`.
-5. Se o projeto precisar de autorização de renderização, implemente o padrão da ADR 001 **do
-   zero, com os papéis do próprio projeto** — não copie um `authz.ts` de outro lugar.
+1. `uv run dev new app <produto>/<app> --runtime react-web` (antes con `--dry-run`, para ver los
+   archivos). El sitio nace en `apps/<produto>/<app>`, vinculado a `@davbr/erm-design-system`.
+2. `pnpm install` en la raíz y `pnpm --filter @davbr/<app> build`: confirma que el sitio compila
+   antes de modificarlo.
+3. Edita `src/lib/nav.ts`: cambia `NAV_ITEMS` por los servicios y pantallas reales. Elige los iconos
+   mirando los SVG en `libs/web/erm-design-system/public/brand/icons/`, ponlos en
+   `brand-icons.json` y ejecuta `pnpm icons`.
+4. Borra `src/views/example/` y crea las vistas reales en `src/views/<dominio>/`.
+5. Si el proyecto necesita autorización de renderizado, implementa el estándar de la ADR 001 **desde
+   cero, con los roles del propio proyecto**: no copies un `authz.ts` de otro lugar.

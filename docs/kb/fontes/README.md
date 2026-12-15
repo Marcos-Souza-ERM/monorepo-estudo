@@ -2,52 +2,53 @@
 tags: [fontes, processo]
 status: ativo
 escopo: plataforma
-resumo: A regra da fonte destilada e o mapa dos documentos longos do projeto
+resumo: La regla de la fuente destilada y el mapa de los documentos extensos del proyecto
 cobre: []
 ---
 
-# Fontes
+# Fuentes
 
-## A regra
+## La regla
 
-`docs/kb/` é a **fonte destilada**. Quem for responder alguma coisa lê a KB primeiro e só abre o
-documento longo ou o código quando ela não responde.
+`docs/kb/` es la **fuente destilada**. Quien vaya a responder algo lee primero la KB y solo abre el
+documento extenso o el código cuando esta no responde.
 
-Três consequências práticas:
+Tres consecuencias prácticas:
 
-1. **A KB resume e aponta, não copia.** Se um trecho de doc longo precisa ser lido inteiro, a nota
-   deve dizer *qual* documento e *qual* seção, não reproduzi-lo. Texto duplicado envelhece em dobro.
-2. **Quando divergirem, o código vale.** Doc e nota são derivados. Achou divergência: conserte a
-   nota e registre a data.
-3. **Nada de segredo na KB.** Notas vão para o git e viram contexto de IA. Cite o **nome** da
-   variável de ambiente, nunca o valor; nada de credencial, token, connection string, ID de
-   recurso/ambiente ou e-mail de pessoa. `.env` nunca é citado — `.env.sample` é o documento de
-   referência.
+1. **La KB resume y señala, no copia.** Si un fragmento de un documento extenso debe leerse completo,
+   la nota debe indicar *qué* documento y *qué* sección, no reproducirlo. El texto duplicado envejece
+   el doble.
+2. **Cuando difieran, prevalece el código.** El documento y la nota son derivados. Si encuentras una
+   diferencia, corrige la nota y registra la fecha.
+3. **Nada de secretos en la KB.** Las notas van a git y se convierten en contexto para IA. Cita el
+   **nombre** de la variable de entorno, nunca el valor; nada de credenciales, tokens, cadenas de
+   conexión, ID de recursos o entornos ni correos de personas. Nunca se cita `.env`; `.env.sample` es
+   el documento de referencia.
 
-## Mapa das fontes longas
+## Mapa de las fuentes extensas
 
-Uma linha por documento longo, apontando a nota da KB que o resume.
+Una línea por documento extenso, que apunta a la nota de la KB que lo resume.
 
-| Documento | Quando abrir | Nota/decisão da KB |
+| Documento | Cuándo abrirlo | Nota/decisión de la KB |
 |---|---|---|
-| [docs/legado/absorcao/roadmap-da-absorcao.md](../../legado/absorcao/roadmap-da-absorcao.md) | qualquer dúvida sobre "que fase é essa" ou o que falta da absorção do `automacao-campo` — **é o mapa canônico das fases** | [glossario](../glossario.md), verbete *Fase* |
-| [docs/legado/absorcao/fase-2-backlog.md](../../legado/absorcao/fase-2-backlog.md) | pegar o próximo trabalho da absorção; cada item traz a evidência que o levantou | — |
-| [docs/ARQUITETURA.md](../../ARQUITETURA.md) | criar/classificar um pacote novo (taxonomia, ports, fronteiras) | [mapa-codigo](../mapa-codigo.md) |
-| [docs/versionamento-e-deploy.md](../../versionamento-e-deploy.md) | versionar um pacote, empacotar ou publicar no Fabric | [decisões/002](../decisoes/002-versionamento-independente-por-pacote.md) |
-| [docs/branch-strategy.md](../../branch-strategy.md) | modelo de branches (trunk-based), draft PR, CODEOWNERS e os rulesets da `main` — **abrir antes de adicionar job ao `ci.yml`**, seção *O check agregado e as duas armadilhas* | [gotchas](../gotchas.md), seção *CI e gates* |
-| [docs/planning/plano-reprocessamento-historico.md](../../planning/plano-reprocessamento-historico.md) | entender **por que** o `reprocess` é do jeito que é: as travas de segurança, os 9 riscos e as decisões que foram revertidas durante a implementação | [gotchas](../gotchas.md), seção *Relatórios PDF* |
-| [docs/planning/plano-painel-de-geracao.md](../../planning/plano-painel-de-geracao.md) | mexer no painel de geração (`notebooks/generation/`): quem usa, as regras fechadas com o dono, as 20 travas com o erro que cada uma evita e o que ficou de fora | [notebook-python-do-fabric](../notebook-python-do-fabric.md), seções 5 e 6 |
-| [docs/planning/plano-agentes-board-github.md](../../planning/plano-agentes-board-github.md) | revisar a proposta de operação de issues pelo chat: perguntas, limites de autonomia, retomada de sessões e modelos de issue; não é automação implementada nem regra aprovada | — |
-| [docs/planning/modelos-issues-piloto/](../../planning/modelos-issues-piloto/README.md) | escrever ou revisar uma issue do piloto do board: um modelo por tipo nativo, exemplos simples, médio e complexo e o roteiro do ensaio ao vivo; proposta, não template ativo do GitHub | — |
-| [docs/planning/onboarding-agentes-board-github.md](../../planning/onboarding-agentes-board-github.md) | pôr uma pessoa para usar o agente do board: escopos do `gh`, papel no repositório, escrita no board e etiquetas, com a conferência `scripts/check_board_agent_setup.py`; o setup da máquina fica no CONTRIBUTING | [ambiente-local-no-windows](../ambiente-local-no-windows.md) |
-| `docs/template-ia/` | referências de template da plataforma (arquitetura, CI/CD, testes, governança) | — |
-| [docs/planning/refatoracao-monorepo/](../../planning/refatoracao-monorepo/README.md) | refatoração para o monorepo multiproduto: decisão de desenho, guia das pastas, relatório do que cada código faz, achados e as specs RM-00 a RM-70 — **abrir antes de mover qualquer arquivo de `packages/` ou `apps/`** | — |
+| [docs/legado/absorcao/roadmap-da-absorcao.md](../../legado/absorcao/roadmap-da-absorcao.md) | cualquier duda sobre «qué fase es esta» o qué falta de la absorción de `automacao-campo`: **es el mapa canónico de las fases** | [glossario](../glossario.md), entrada *Fase* |
+| [docs/legado/absorcao/fase-2-backlog.md](../../legado/absorcao/fase-2-backlog.md) | tomar el próximo trabajo de la absorción; cada elemento incluye la evidencia que lo originó | — |
+| [docs/ARQUITETURA.md](../../ARQUITETURA.md) | crear o clasificar un paquete nuevo (taxonomía, ports, límites) | [mapa-codigo](../mapa-codigo.md) |
+| [docs/versionamento-e-deploy.md](../../versionamento-e-deploy.md) | versionar un paquete, empaquetar o publicar en Fabric | [decisiones/002](../decisoes/002-versionamento-independente-por-pacote.md) |
+| [docs/branch-strategy.md](../../branch-strategy.md) | modelo de ramas (trunk-based), draft PR, CODEOWNERS y los rulesets de `main`: **abrir antes de añadir un job a `ci.yml`**, sección *La comprobación agregada y las dos trampas* | [gotchas](../gotchas.md), sección *CI y gates* |
+| [docs/planning/plano-reprocessamento-historico.md](../../planning/plano-reprocessamento-historico.md) | entender **por qué** `reprocess` es como es: las salvaguardas, los 9 riesgos y las decisiones revertidas durante la implementación | [gotchas](../gotchas.md), sección *Informes PDF* |
+| [docs/planning/plano-painel-de-geracao.md](../../planning/plano-painel-de-geracao.md) | modificar el panel de generación (`notebooks/generation/`): quién lo usa, las reglas acordadas con el responsable, las 20 salvaguardas con el error que evita cada una y lo que quedó fuera | [notebook-python-do-fabric](../notebook-python-do-fabric.md), secciones 5 y 6 |
+| [docs/planning/plano-agentes-board-github.md](../../planning/plano-agentes-board-github.md) | revisar la propuesta de gestión de issues por chat: preguntas, límites de autonomía, reanudación de sesiones y plantillas de issue; no es una automatización implementada ni una regla aprobada | — |
+| [docs/planning/modelos-issues-piloto/](../../planning/modelos-issues-piloto/README.md) | escribir o revisar una issue del piloto del board: una plantilla por tipo nativo, ejemplos simple, medio y complejo y el guion del ensayo en vivo; es una propuesta, no una plantilla activa de GitHub | — |
+| [docs/planning/onboarding-agentes-board-github.md](../../planning/onboarding-agentes-board-github.md) | incorporar a una persona al uso del agente del board: alcances de `gh`, rol en el repositorio, escritura en el board y etiquetas, con la comprobación `scripts/check_board_agent_setup.py`; la configuración de la máquina está en CONTRIBUTING | [ambiente-local-no-windows](../ambiente-local-no-windows.md) |
+| `docs/template-ia/` | referencias de plantillas de la plataforma (arquitectura, CI/CD, pruebas, gobernanza) | — |
+| [docs/planning/refatoracao-monorepo/](../../planning/refatoracao-monorepo/README.md) | refactorización al monorepositorio multiproducto: decisión de diseño, guía de carpetas, informe de lo que hace cada código, hallazgos y las specs RM-00 a RM-70: **abrir antes de mover cualquier archivo de `packages/` o `apps/`** | — |
 
-## Fontes que não valem mais
+## Fuentes que ya no son válidas
 
-Quando um documento antigo for substituído mas não apagado do repositório, registre aqui — para que
-ninguém (pessoa ou IA) o siga por engano.
+Cuando un documento antiguo sea sustituido pero no eliminado del repositorio, regístralo aquí para
+que nadie (persona o IA) lo siga por error.
 
-| Pasta / documento | O que é | Risco |
+| Carpeta / documento | Qué es | Riesgo |
 |---|---|---|
-| _`docs/old_version/`_ | _exemplo: versão anterior da arquitetura, mantida por histórico_ | _alto — os comandos parecem válidos e não são_ |
+| _`docs/old_version/`_ | _ejemplo: versión anterior de la arquitectura, conservada por motivos históricos_ | _alto: los comandos parecen válidos y no lo son_ |

@@ -1,94 +1,94 @@
-# Estado atual do produto de campo
+# Estado actual del producto de campo
 
-> Só olha para a frente: o que roda hoje, o que falta para fechar a refatoração e o que está
-> esperando decisão. O histórico (a absorção do `automacao-campo`, as fases, o handoff de 2026-08)
-> está em [docs/legado/absorcao/](../../../docs/legado/absorcao/). O status de cada spec da
-> refatoração está na tabela de [specs/README.md](../../../docs/planning/refatoracao-monorepo/specs/README.md).
+> Solo mira hacia adelante: lo que funciona hoy, lo que falta para cerrar la refactorización y lo que
+> espera una decisión. El historial (la absorción de `automacao-campo`, las fases, el handoff de 2026-08)
+> está en [docs/legado/absorcao/](../../../docs/legado/absorcao/). El estado de cada spec de la
+> refactorización está en la tabla de [specs/README.md](../../../docs/planning/refatoracao-monorepo/specs/README.md).
 >
-> Atualizado em 2026-11-05, ao fim da SPEC-RM-60 no código.
+> Actualizado el 2026-11-05, al finalizar la SPEC-RM-60 en el código.
 
-## 1. O que existe hoje
+## 1. Lo que existe hoy
 
-| Peça | Onde | Versão |
+| Componente | Dónde | Versión |
 |---|---|---|
-| O produto | `products/field-automation` (`davbr_field_automation`) | 0.6.0, `pilot` |
-| O job do campo, agendado no Fabric | `apps/field-automation/field-sync-job` (`field_sync_job`) | 0.2.32, `production` |
-| O painel de manutenção e o vigia (notebooks Python) | `apps/field-automation/field-sync-job/notebooks/maintenance/` | vêm no wheel do app |
-| As libs que o produto usa | `libs/` (platform, arcgis, fabric, notifications, document-rendering, tabular-export, templating, workflow-execution, incremental-processing, artifact-lifecycle) | cada uma a sua; `uv run dev version` |
+| El producto | `products/field-automation` (`davbr_field_automation`) | 0.6.0, `pilot` |
+| El job de campo, programado en Fabric | `apps/field-automation/field-sync-job` (`field_sync_job`) | 0.2.32, `production` |
+| El panel de mantenimiento y el vigilante (notebooks Python) | `apps/field-automation/field-sync-job/notebooks/maintenance/` | vienen en el wheel de la app |
+| Las librerías que usa el producto | `libs/` (platform, arcgis, fabric, notifications, document-rendering, tabular-export, templating, workflow-execution, incremental-processing, artifact-lifecycle) | cada una tiene la suya; `uv run dev version` |
 
-O job roda com dois motores Delta, Spark e delta-rs, como adapters irmãos de cada domínio
-([ADR 016](../../../docs/kb/decisoes/016-dois-motores-delta-ate-decisao.md)); escolher um só é
-decisão com medição, depois da refatoração.
+El job funciona con dos motores Delta, Spark y delta-rs, como adapters hermanos de cada dominio
+([ADR 016](../../../docs/kb/decisoes/016-dois-motores-delta-ate-decisao.md)); elegir uno solo es
+una decisión que requiere mediciones, después de la refactorización.
 
-A refatoração do código terminou: as specs RM-00 a RM-60 estão feitas no código, os pacotes antigos
-(`packages/`) saíram, e os notebooks só importam e chamam o app.
+La refactorización del código terminó: las specs RM-00 a RM-60 están implementadas en el código,
+los paquetes antiguos (`packages/`) se retiraron y los notebooks solo importan y llaman a la app.
 
-## 2. O que falta para fechar a refatoração (nada disso é código)
+## 2. Lo que falta para cerrar la refactorización (nada de esto es código)
 
-O passo a passo de testar e trocar o job em produção está em
-[validacao-e-substituicao.md](validacao-e-substituicao.md). Na ordem em que faz sentido:
+El paso a paso para probar y cambiar el job en producción está en
+[validacao-e-substituicao.md](validacao-e-substituicao.md). En el orden en que tiene sentido:
 
-1. **Os PRs.** O trabalho das specs está em commits locais; o push e os PRs são seus.
-2. **A virada para trunk-based (RM-05)**, no dia combinado com o time: último PR `develop → main`,
-   `scripts/setup-rulesets.sh --apply`, arquivar `develop` e `testing`, tirar a `develop` do gatilho
-   do CI, `scripts/setup_github_trabalho.py --apply` e criar o projeto pela interface.
-3. **Os ambientes do Fabric (RM-07):** o `release.yml` não tem job de homologação nem de produção, e
-   a publicação no Built-in e o smoke são manuais. Automatizar isso (ambientes no GitHub e service
-   principal) fica para quando a infraestrutura estiver pronta. O desenho está em
+1. **Los PR.** El trabajo de las specs está en commits locales; el push y los PR son tuyos.
+2. **El cambio a trunk-based (RM-05)**, el día acordado con el equipo: último PR `develop → main`,
+   `scripts/setup-rulesets.sh --apply`, archivar `develop` y `testing`, retirar `develop` del disparador
+   de CI, `scripts/setup_github_trabalho.py --apply` y crear el proyecto desde la interfaz.
+3. **Los entornos de Fabric (RM-07):** `release.yml` no tiene un job de homologación ni de producción y
+   la publicación en Built-in y la prueba smoke son manuales. Su automatización (entornos en GitHub y
+   service principal) queda para cuando la infraestructura esté lista. El diseño está en
    [deploy/fabric/README.md](../../../deploy/fabric/README.md).
-4. **O release de teste** (`uv run dev release field-sync-job patch`), que é o primeiro com o BOM só
-   de unidades novas. Depois dele, o painel e o vigia precisam ser importados de novo no workspace, e
-   o antigo `manutencao_definicoes` apagado de lá.
-5. **Os smokes no Fabric**, que fecham as specs que dependem deles:
-   - Python 3.13 no notebook (RM-04), e se o Metadata 2.4 (`hatchling==1.31.0`) ainda é exigido;
-   - `davbr_fabric` em homologação (RM-12);
-   - os adapters Spark de execução, checkpoint e rastreio (RM-30 a RM-32);
-   - o produto e o job, com os dois motores (RM-40, RM-50);
-   - o painel de manutenção ponta a ponta, com um survey de teste (RM-52): declarar sem desligar,
-     desligar, prévia do avanço, avançar, reprocessar, conferir, religar, e o vigia com uma janela
-     vencida. No mesmo smoke, confirmar se o ArcGIS aceita o GUID sem chaves na subida do repeat até
-     a resposta.
-6. **Limpeza no Fabric, depois do primeiro release de produção sem os pacotes antigos (RM-60):**
-   apagar do Built-in de homologação e de produção os wheels antigos (`davbrcore`, `davbrgis` e os
-   outros), preservando os de terceiro; e marcar como `lifecycle: production` as unidades que
-   passaram pelo release de produção.
+4. **El release de prueba** (`uv run dev release field-sync-job patch`), el primero con el BOM solo
+   de unidades nuevas. Después, hay que importar de nuevo el panel y el vigilante en el workspace y
+   eliminar de allí el antiguo `manutencao_definicoes`.
+5. **Las pruebas smoke en Fabric**, que cierran las specs que dependen de ellas:
+   - Python 3.13 en el notebook (RM-04), y si Metadata 2.4 (`hatchling==1.31.0`) todavía es necesario;
+   - `davbr_fabric` en homologación (RM-12);
+   - los adapters Spark de ejecución, checkpoint y rastreo (RM-30 a RM-32);
+   - el producto y el job, con los dos motores (RM-40, RM-50);
+   - el panel de mantenimiento de extremo a extremo, con un survey de prueba (RM-52): declarar sin
+     desactivar, desactivar, vista previa del avance, avanzar, reprocesar, comprobar, volver a activar
+     y probar el vigilante con una ventana vencida. En la misma prueba, confirmar si ArcGIS acepta
+     el GUID sin llaves al subir del repeat hasta la respuesta.
+6. **Limpieza en Fabric, después del primer release de producción sin los paquetes antiguos (RM-60):**
+   eliminar del Built-in de homologación y de producción los wheels antiguos (`davbrcore`, `davbrgis`
+   y los demás), conservando los de terceros; y marcar como `lifecycle: production` las unidades que
+   pasaron por el release de producción.
 
-## 3. Esperando decisão do dono
+## 3. A la espera de la decisión del responsable
 
-- **A poda do código sem uso (RM-03, M01 a M11).** Funcionalidades que existem no código mas não
-  rodam em produção. Para cada uma: remover, manter como piloto (com teste de ponta a ponta) ou
-  manter. A lista, com o que cada item é, está em
-  [achados-do-codigo.md, seção 3](../../../docs/planning/refatoracao-monorepo/achados-do-codigo.md);
-  os maiores são o recebimento por webhook (M01), o ETL em camadas Bronze/Silver/Gold (M03) e a
-  sincronização de lookup (M04). O M12 já não existe.
-- **Notebooks fora do repositório que importam os pacotes antigos (RM-01, C1).** Os pacotes `davbr*`
-  sem sublinhado saíram do repositório e do fecho do app. Um notebook do workspace que ainda os
-  importe quebra quando os wheels antigos saírem do Built-in (item 6 acima). Conferir antes de
-  apagá-los.
-- **Confidencialidade de cliente (ADR 014, D7):** a resposta de PM/Legal.
-- **Dois itens em aberto na KB da plataforma** ([gotchas.md](../../../docs/kb/gotchas.md)): a chave
-  `signature` no lugar de `signature_field`, que faz o visto da ficha de temperatura de sondagem não
-  sair no PDF (as duas correções mudam o impresso); e a medição no Fabric do cache do histórico de
-  arquivos.
+- **La eliminación de código sin uso (RM-03, M01 a M11).** Funcionalidades que existen en el código
+  pero no funcionan en producción. Para cada una: eliminarla, mantenerla como piloto (con prueba de
+  extremo a extremo) o mantenerla. La lista, con la descripción de cada elemento, está en
+  [achados-do-codigo.md, sección 3](../../../docs/planning/refatoracao-monorepo/achados-do-codigo.md);
+  los más importantes son la recepción por webhook (M01), el ETL en capas Bronze/Silver/Gold (M03) y
+  la sincronización de lookup (M04). M12 ya no existe.
+- **Notebooks fuera del repositorio que importan los paquetes antiguos (RM-01, C1).** Los paquetes
+  `davbr*` sin guion bajo se retiraron del repositorio y del conjunto de dependencias de la app.
+  Un notebook del workspace que todavía los importe fallará cuando los wheels antiguos salgan de
+  Built-in (punto 6 anterior). Comprobar antes de eliminarlos.
+- **Confidencialidad de clientes (ADR 014, D7):** la respuesta de PM/Legal.
+- **Dos puntos abiertos en la KB de la plataforma** ([gotchas.md](../../../docs/kb/gotchas.md)): la clave
+  `signature` en lugar de `signature_field`, que impide que la firma de la ficha de temperatura de
+  perforación aparezca en el PDF (las dos correcciones cambian el impreso); y la medición en Fabric
+  de la caché del historial de archivos.
 
-## 4. Depois da refatoração (RM-70, backlog)
+## 4. Después de la refactorización (RM-70, backlog)
 
-Evolução, não refatoração. Detalhe em
+Evolución, no refactorización. Detalles en
 [SPEC-RM-70](../../../docs/planning/refatoracao-monorepo/specs/SPEC-RM-70-pos-refatoracao.md):
 
-- **Um motor Delta só (D9)**, decidido com medição;
-- **defeitos antigos do campo:** a renovação do token do ArcGIS (A06), o lookback aplicado uma vez
-  (A07), anexos e metadados pelo `retry_session` (A08), o `workflow_id` no `list_checkpoints` do
-  Azure SQL (A16), a partição no `MERGE` de `workflow_execution_logs` (A17), o fuso explícito no
-  `davbr_templating` (A19), entre outros;
-- **Python 3.14** como padrão e liberar o pino do `hatchling`, quando o Fabric aceitar;
-- **o segundo produto** entrando no monorepo, com o plano próprio.
+- **Un solo motor Delta (D9)**, decidido mediante mediciones;
+- **defectos antiguos de campo:** la renovación del token de ArcGIS (A06), el lookback aplicado una vez
+  (A07), adjuntos y metadatos mediante `retry_session` (A08), el `workflow_id` en `list_checkpoints` de
+  Azure SQL (A16), la partición en el `MERGE` de `workflow_execution_logs` (A17), la zona horaria
+  explícita en `davbr_templating` (A19), entre otros;
+- **Python 3.14** como estándar y liberar la versión fijada de `hatchling`, cuando Fabric lo acepte;
+- **el segundo producto** incorporado al monorepositorio, con su propio plan.
 
-## 5. Restrições de ambiente que continuam valendo
+## 5. Restricciones del entorno que siguen vigentes
 
-- `uv sync --group dev --group test`, sempre com os grupos: o `uv sync` puro desinstala o grupo de
-  teste ([nota](../../../docs/kb/ambiente-local-no-windows.md)).
-- Um `VIRTUAL_ENV` de outro projeto ativo na sessão vira o ambiente do `uv run`; rode
-  `unset VIRTUAL_ENV` (ou abra outro terminal) antes.
-- Os testes que falam com serviço real ficam atrás dos marcadores `real_api` e `azure_sql`; a suíte
-  do dia a dia é `uv run pytest -m "not real_api and not azure_sql"`.
+- `uv sync --group dev --group test`, siempre con los grupos: `uv sync` sin ellos desinstala el grupo
+  de pruebas ([nota](../../../docs/kb/ambiente-local-no-windows.md)).
+- Un `VIRTUAL_ENV` de otro proyecto activo en la sesión se convierte en el entorno de `uv run`;
+  ejecuta `unset VIRTUAL_ENV` (o abre otra terminal) antes.
+- Las pruebas que se comunican con un servicio real están detrás de los marcadores `real_api` y
+  `azure_sql`; la suite cotidiana es `uv run pytest -m "not real_api and not azure_sql"`.

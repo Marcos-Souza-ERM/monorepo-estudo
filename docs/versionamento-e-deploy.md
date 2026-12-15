@@ -1,221 +1,225 @@
-# Versionamento, release e deploy
+# Versionado, release y despliegue
 
-> Como cada unidade é versionada de forma independente, como um app vira release e como o release
-> chega ao Fabric, passando por homologação e produção. Leia antes de mexer em versão ou publicar.
+> Cómo se versiona cada unidad de forma independiente, cómo una app se convierte en release y cómo
+> llega el release a Fabric, pasando por homologación y producción. Lee esto antes de cambiar una
+> versión o publicar.
 >
-> As unidades e as regras entre elas: [ARQUITETURA.md](ARQUITETURA.md). Decisões:
-> [ADR 002](kb/decisoes/002-versionamento-independente-por-pacote.md) (versão por unidade),
-> [ADR 009](kb/decisoes/009-trunk-based-e-release-por-app.md) (trunk-based e release por app),
-> [ADR 010](kb/decisoes/010-python-3-13-e-lock-unico.md) (Python 3.13 e um lock só).
-> O passo a passo do Fabric: [deploy/fabric/README.md](../deploy/fabric/README.md).
+> Las unidades y las reglas entre ellas: [ARQUITETURA.md](ARQUITETURA.md). Decisiones:
+> [ADR 002](kb/decisoes/002-versionamento-independente-por-pacote.md) (versión por unidad),
+> [ADR 009](kb/decisoes/009-trunk-based-e-release-por-app.md) (trunk-based y release por app),
+> [ADR 010](kb/decisoes/010-python-3-13-e-lock-unico.md) (Python 3.13 y un único lock).
+> El paso a paso de Fabric: [deploy/fabric/README.md](../deploy/fabric/README.md).
 
 ---
 
-## 1. O modelo em uma frase
+## 1. El modelo en una frase
 
-**Cada unidade tem a própria versão e sobe sozinha; o app só muda de versão no release, depois de
-provar que o conjunto inteiro funciona; e o que vai para o Fabric é sempre o conjunto inteiro,
-conferido por hash.**
+**Cada unidad tiene su propia versión y se actualiza por separado; la app solo cambia de versión en
+el release, después de probar que todo el conjunto funciona; y lo que va a Fabric es siempre el
+conjunto completo, verificado por hash.**
 
 ```mermaid
 flowchart LR
-    E[edito uma lib] --> B["dev bump lib patch<br/>(só ela muda de versão)"]
-    B --> R["dev release app patch<br/>(testa o fecho, sobe o app, grava o manifesto)"]
-    R --> PR["PR com o bump e o manifesto<br/>(o CI constrói os wheels uma vez e simula a promoção)"]
-    PR --> M["main: release.yml promove o artefato do CI<br/>e cria a tag app@versão e o GitHub Release"]
-    M --> H[homologação: publicação e smoke manuais]
-    H --> P[produção: o mesmo artefato, depois da aprovação]
+    E[edito una librería] --> B["dev bump lib patch<br/>(solo cambia su versión)"]
+    B --> R["dev release app patch<br/>(prueba las dependencias, incrementa la versión de la app, guarda el manifiesto)"]
+    R --> PR["PR con el bump y el manifiesto<br/>(CI construye los wheels una vez y simula la promoción)"]
+    PR --> M["main: release.yml promueve el artefacto de CI<br/>y crea la etiqueta app@versión y el GitHub Release"]
+    M --> H[homologación: publicación y smoke manuales]
+    H --> P[producción: el mismo artefacto, después de la aprobación]
 ```
 
-## 2. Versão independente por unidade
+## 2. Versión independiente por unidad
 
-Mexer numa unidade sobe só a versão dela. As outras ficam onde estão.
+Modificar una unidad solo incrementa su versión. Las demás permanecen como están.
 
 ```bash
-uv run dev version                          # a versão de cada unidade
-uv run dev bump notifications patch         # 0.3.0 -> 0.3.1, só ela
+uv run dev version                          # la versión de cada unidad
+uv run dev bump notifications patch         # 0.3.0 -> 0.3.1, solo ella
 uv run dev bump notifications minor         # 0.3.0 -> 0.4.0
-uv run dev bump notifications 1.4.0         # versão explícita
+uv run dev bump notifications 1.4.0         # versión explícita
 ```
 
-Isso não quebra ninguém por duas razões:
+Esto no rompe nada por dos motivos:
 
-1. **Dependência interna sem pino.** Uma unidade depende de `"davbr-notifications"`, nunca de
-   `"davbr-notifications==0.3.0"`. No workspace, todo mundo usa a versão que está na árvore.
-2. **A dependência só desce** ([ARQUITETURA.md](ARQUITETURA.md), seção 3). Uma integração não é
-   importada por outra integração nem por uma capability: o raio de uma mudança é a unidade, quem
-   está acima dela e o app.
+1. **Dependencia interna sin versión fijada.** Una unidad depende de `"davbr-notifications"`, nunca
+   de `"davbr-notifications==0.3.0"`. En el workspace, todos usan la versión que está en el árbol.
+2. **La dependencia solo desciende** ([ARQUITETURA.md](ARQUITETURA.md), sección 3). Una integración
+   no es importada por otra integración ni por una capability: el alcance de un cambio es la unidad,
+   quienes están por encima de ella y la app.
 
-**Um lock só.** O monorepo tem um workspace `uv` e um `uv.lock`, em Python 3.13. Por isso as
-dependências de terceiros são em faixa, nunca pino exato num membro: todos os membros precisam
-continuar co-resolvíveis.
+**Un solo lock.** El monorepositorio tiene un workspace `uv` y un `uv.lock`, en Python 3.13. Por eso
+las dependencias de terceros se declaran como rangos, nunca con una versión exacta fijada en un
+miembro: todos los miembros deben seguir siendo resolubles conjuntamente.
 
 ```bash
-uv sync --group dev --group test            # SEMPRE com os grupos: sem eles o uv desinstala o de teste
+uv sync --group dev --group test            # SIEMPRE con los grupos: sin ellos uv desinstala el de pruebas
 ```
 
-### O gate que impede o mesmo número com outro conteúdo
+### El gate que impide el mismo número con otro contenido
 
-O `dev check` (hook e CI) reprova quando o `src/` de uma unidade do fecho de um app mudou desde o
-último release daquele app e a versão dela não subiu. O ponto de comparação é o último commit que
-gravou `.releases/<app>.json`. A mensagem já traz o comando: `uv run dev bump <unidade> patch`.
+`dev check` (hook y CI) falla cuando `src/` de una unidad del conjunto de dependencias de una app
+cambió desde el último release de esa app y su versión no se incrementó. El punto de comparación es
+el último commit que guardó `.releases/<app>.json`. El mensaje ya incluye el comando:
+`uv run dev bump <unidade> patch`.
 
-Isso existe porque o número, sozinho, não prova o conteúdo. Em 2026-09-01 um pacote ficou com o
-mesmo número e outro conteúdo, o Fabric manteve o antigo e a rodada morreu em `ImportError`. Na
-primeira rodada do gate, em 2026-11-03, apareceram três casos reais do mesmo tipo.
+Esto existe porque el número, por sí solo, no prueba el contenido. El 2026-09-01 un paquete conservó
+el mismo número con otro contenido, Fabric mantuvo el antiguo y la ejecución terminó con `ImportError`.
+En la primera ejecución del gate, el 2026-11-03, aparecieron tres casos reales del mismo tipo.
 
-## 3. O release do app: provar o prato
+## 3. El release de la app: probar el resultado
 
-Trocar o número do app não impede o app de quebrar. O que protege é rodar os testes do app contra
-as versões novas das unidades **antes** de servir. Por isso todo deploy passa pelo `release`.
+Cambiar el número de la app no impide que falle. Lo que protege es ejecutar las pruebas de la app
+contra las versiones nuevas de las unidades **antes** de servirlas. Por eso cada despliegue pasa por
+`release`.
 
 ```bash
-uv run dev release field-sync-job patch --dry-run    # mostra o fecho e o que mudaria
-uv run dev release field-sync-job patch              # faz de verdade
+uv run dev release field-sync-job patch --dry-run    # muestra las dependencias y lo que cambiaría
+uv run dev release field-sync-job patch              # lo hace de verdad
 ```
 
-O `release` trabalha sobre o **fecho** do app: o app e tudo de que ele depende, calculado pelo
-`depends_on` dos `unit.yaml`, com as dependências primeiro. Ninguém lista pacote à mão.
+El `release` trabaja sobre el **conjunto de dependencias** de la app: la app y todo aquello de lo que
+depende, calculado a partir de `depends_on` de los `unit.yaml`, con las dependencias primero. Nadie
+enumera paquetes a mano.
 
 ```mermaid
 flowchart TD
-    S[dev release field-sync-job patch] --> T[1. Testes do fecho e paridade]
-    T -->|falhou| X[PARA: conserte antes de servir]
-    T -->|passou| L[2. Gate de versão e fronteiras]
-    L --> B[3. Sobe a versão do APP: único momento em que ele muda]
-    B --> W[4. Ensaio do build do fecho em dist/app/]
-    W --> D[5. Grava .releases/app.json: o manifesto, sem hash]
-    D --> P[PR com o bump e o manifesto]
+    S[dev release field-sync-job patch] --> T[1. Pruebas del conjunto y paridad]
+    T -->|falló| X[DETENER: corregir antes de servir]
+    T -->|pasó| L[2. Gate de versión y límites]
+    L --> B[3. Incrementa la versión de la APP: único momento en que cambia]
+    B --> W[4. Ensayo del build del conjunto en dist/app/]
+    W --> D[5. Guarda .releases/app.json: el manifiesto, sin hash]
+    D --> P[PR con el bump y el manifiesto]
 ```
 
-O **manifesto** (`.releases/<app>.json`, versionado) guarda só as decisões: o app, a versão, a
-versão de cada unidade do fecho e os terceiros que o Built-in do Fabric precisa ter
-(`deploy/fabric/apps.yaml`, hoje o `reportlab`).
+El **manifiesto** (`.releases/<app>.json`, versionado) guarda solo las decisiones: la app, la versión,
+la versión de cada unidad del conjunto y los terceros que necesita el Built-in de Fabric
+(`deploy/fabric/apps.yaml`, hoy `reportlab`).
 
-O **BOM** (`dist/<app>/<app>.bom.json`) é gerado pelo build e acrescenta o arquivo e o **sha256** de
-cada wheel, na ordem de instalação. Ele vive no artefato do CI e no GitHub Release, **não no git**:
-hash de arquivo gerado não é fonte, porque depende da máquina que o gerou. Dois builds seguidos na
-mesma plataforma dão o mesmo sha256 (medido em 2026-11-03), mas o wheel feito no Windows não tem o
-mesmo sha256 do feito no Linux: o ZIP registra a plataforma de origem (medido em 2026-11-19, 12 de
-12 wheels). Por isso o build oficial é um só, o do CI, em Linux, e o build do `dev release` na sua
-máquina é só um ensaio.
+El **BOM** (`dist/<app>/<app>.bom.json`) se genera mediante el build y añade el archivo y el **sha256**
+de cada wheel, en el orden de instalación. Vive en el artefacto de CI y en el GitHub Release, **no en
+git**: el hash de un archivo generado no es una fuente, porque depende de la máquina que lo generó.
+Dos builds consecutivos en la misma plataforma producen el mismo sha256 (medido el 2026-11-03), pero
+el wheel hecho en Windows no tiene el mismo sha256 que el hecho en Linux: el ZIP registra la plataforma
+de origen (medido el 2026-11-19, 12 de 12 wheels). Por eso el build oficial es uno solo, el de CI en
+Linux, y el build de `dev release` en tu máquina es solo un ensayo.
 
-## 4. Do PR à tag e ao GitHub Release
+## 4. Del PR a la etiqueta y al GitHub Release
 
-O build oficial acontece **uma vez**, no job *Build dos wheels* do CI do PR, em Linux. O artefato
-fica guardado como `release-candidate-<árvore>`, em que `<árvore>` é o hash da árvore de arquivos que
-o CI testou.
+El build oficial ocurre **una vez**, en el job *Build de los wheels* de CI del PR, en Linux. El
+artefacto se guarda como `release-candidate-<árvore>`, donde `<árvore>` es el hash del árbol de
+archivos que CI probó.
 
-Num PR de release (o que muda `.releases/<app>.json`), o mesmo job **simula a promoção**: acha o
-artefato pela árvore, baixa, confere e prepara a publicação, parando antes de criar tag e release.
-O que daria errado no release de verdade dá errado aqui, no PR.
+En un PR de release (el que cambia `.releases/<app>.json`), el mismo job **simula la promoción**:
+encuentra el artefacto por el árbol, lo descarga, comprueba y prepara la publicación, deteniéndose
+antes de crear la etiqueta y el release. Lo que fallaría en el release real falla aquí, en el PR.
 
-Quando o PR entra na `main`, o `.github/workflows/release.yml` **não constrói nada**. Ele roda
-`scripts/release_promote.py`, o mesmo script da simulação:
+Cuando el PR entra en `main`, `.github/workflows/release.yml` **no construye nada**. Ejecuta
+`scripts/release_promote.py`, el mismo script de la simulación:
 
-1. `plan`: decide quais apps têm manifesto novo e ainda não têm GitHub Release;
-2. `locate`: acha o artefato da árvore do commit e confere que veio do CI deste repositório. Se a
-   `main` andou depois do CI do PR, a árvore é outra, não há artefato, e o release falha pedindo um
-   CI novo, em vez de publicar um pacote que ninguém testou;
-3. `verify`: confere cada wheel contra o BOM e o BOM contra o manifesto commitado;
-4. `publish`: cria a tag `<app>@<versão>` e o GitHub Release juntos, com os wheels, o
-   `requirements.lock`, o BOM e o instalador. Só o GitHub Actions cria essas tags: o ruleset
-   `tags-de-release` (`scripts/setup-rulesets.sh`) recusa qualquer outra pessoa.
+1. `plan`: decide qué apps tienen un manifiesto nuevo y todavía no tienen GitHub Release;
+2. `locate`: encuentra el artefacto del árbol del commit y comprueba que proviene de CI de este
+   repositorio. Si `main` avanzó después de CI del PR, el árbol es otro, no hay artefacto y el release
+   falla pidiendo una nueva ejecución de CI, en vez de publicar un paquete que nadie probó;
+3. `verify`: comprueba cada wheel frente al BOM y el BOM frente al manifiesto incluido en el commit;
+4. `publish`: crea juntos la etiqueta `<app>@<versão>` y el GitHub Release, con los wheels,
+   `requirements.lock`, el BOM y el instalador. Solo GitHub Actions crea estas etiquetas: el ruleset
+   `tags-de-release` (`scripts/setup-rulesets.sh`) rechaza a cualquier otra persona.
 
-A tag não é o gatilho, de propósito: tag criada pelo próprio workflow não dispara outro workflow, e
-quem cria a tag é ele.
+La etiqueta no es el disparador, deliberadamente: una etiqueta creada por el propio workflow no
+dispara otro workflow, y es él quien la crea.
 
-## 5. Homologação e produção (hoje, manuais)
+## 5. Homologación y producción (hoy, manuales)
 
-Não há job de homologação nem de produção no GitHub. A infraestrutura (ambientes, service principal
-e workspaces) ainda não está pronta, e esses jobs nunca rodaram: ficavam pulados sem a variável
-`FABRIC_DEPLOY_ENABLED`. Hoje:
+No hay un job de homologación ni de producción en GitHub. La infraestructura (entornos, service
+principal y workspaces) todavía no está lista y estos jobs nunca se ejecutaron: se omitían sin la
+variable `FABRIC_DEPLOY_ENABLED`. Hoy:
 
-- **Homologação:** publique os arquivos do GitHub Release no Built-in (seção 6) e rode o smoke no
-  Fabric. Ele instala pelo BOM e reprova se o Built-in não tiver exatamente os wheels do release.
-- **Produção:** o mesmo artefato, depois do smoke de homologação e da aprovação dos donos.
-- **O notebook confere o sha256 de cada wheel ao instalar** e para se algum faltar ou divergir. É a
-  última proteção, e ela independe do GitHub.
+- **Homologación:** publica los archivos del GitHub Release en Built-in (sección 6) y ejecuta el
+  smoke en Fabric. Instala mediante el BOM y falla si Built-in no tiene exactamente los wheels del release.
+- **Producción:** el mismo artefacto, después del smoke de homologación y la aprobación de los responsables.
+- **El notebook comprueba el sha256 de cada wheel al instalarlo** y se detiene si falta alguno o no
+  coincide. Es la última protección y es independiente de GitHub.
 
-Mesmo artefato nos dois: produção recebe exatamente os wheels que passaram em homologação. Ambiente
-é promoção, não rebuild.
+El mismo artefacto en ambos: producción recibe exactamente los wheels que pasaron en homologación.
+El entorno es promoción, no rebuild.
 
-## 6. Publicar no Fabric: o conjunto inteiro, em *Resources → Built-in*
+## 6. Publicar en Fabric: el conjunto completo, en *Resources → Built-in*
 
-Notebook Python do Fabric não tem Environment. Os `.whl` vão na **raiz** de *Resources → Built-in*,
-e a instalação vale só para a sessão: roda em toda execução agendada
+Un notebook Python de Fabric no tiene Environment. Los `.whl` van en la **raíz** de *Resources →
+Built-in*, y la instalación solo vale para la sesión: se ejecuta en cada ejecución programada
 ([nota](kb/notebook-python-do-fabric.md)).
 
-O `dist/<app>/` que o `dev build <app>` gera é exatamente o que vai para o Built-in: os wheels do
-fecho, o `<app>.bom.json`, o `bom_install.py` e o `requirements.lock` (só registro).
+El `dist/<app>/` que genera `dev build <app>` es exactamente lo que va a Built-in: los wheels del
+conjunto de dependencias, `<app>.bom.json`, `bom_install.py` y `requirements.lock` (solo registro).
 
 ```bash
-python deploy/fabric/publish.py plan --app field-sync-job --builtin <pasta-do-builtin>   # mostra
+python deploy/fabric/publish.py plan --app field-sync-job --builtin <pasta-do-builtin>   # muestra
 python deploy/fabric/publish.py sync --app field-sync-job --builtin <pasta-do-builtin>   # aplica
 ```
 
-O `publish.py`:
+`publish.py`:
 
-- **sobe** todos os wheels do fecho, o BOM e o instalador, inclusive os que não mudaram de número
-  (o mesmo número pode ter outro conteúdo);
-- **apaga** os outros wheels das nossas unidades (as versões antigas);
-- **preserva** o resto: o `reportlab` e qualquer arquivo que não seja wheel nosso.
+- **sube** todos los wheels del conjunto, el BOM y el instalador, incluso los que no cambiaron de
+  número (el mismo número puede tener otro contenido);
+- **elimina** los demás wheels de nuestras unidades (las versiones antiguas);
+- **conserva** el resto: `reportlab` y cualquier archivo que no sea un wheel nuestro.
 
-**O notebook instala pelo BOM** (o setup, o job, o painel, o vigia e o smoke): instala exatamente
-os wheels listados, na ordem do fecho, e para se algum faltar ou tiver sha256 diferente. Não há lista
-de pacotes fixa no notebook.
+**El notebook instala mediante el BOM** (el setup, el job, el panel, el vigilante y el smoke): instala
+exactamente los wheels enumerados, en el orden del conjunto, y se detiene si falta alguno o tiene un
+sha256 diferente. No hay una lista fija de paquetes en el notebook.
 
-**Ponto aberto: o transporte.** O Fabric não documenta API para gravar no Built-in. Até o
-`publish.py probe` confirmar um caminho em homologação, a publicação é pelo *Publish Resource
-Folder* da extensão do Fabric para VS Code, com a pasta montada pelo `publish.py sync`. O passo a
-passo está em [deploy/fabric/README.md](../deploy/fabric/README.md).
+**Punto abierto: el transporte.** Fabric no documenta una API para escribir en Built-in. Hasta que
+`publish.py probe` confirme una vía en homologación, la publicación se hace mediante *Publish Resource
+Folder* de la extensión de Fabric para VS Code, con la carpeta preparada por `publish.py sync`. El
+paso a paso está en [deploy/fabric/README.md](../deploy/fabric/README.md).
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Dev as Você
+    participant Dev as Tú
     participant Rel as dev release
-    participant CI as CI do PR
+    participant CI as CI del PR
     participant GH as release.yml
     participant BI as Fabric · Resources › Built-in
     Dev->>Rel: dev release field-sync-job patch
-    Rel->>Rel: testes do fecho + paridade + bump do app + manifesto
-    Dev->>CI: abre o PR com o bump e o manifesto
-    CI->>CI: constrói os wheels uma vez, guarda o artefato e simula a promoção
-    Dev->>GH: merge na main
-    GH->>GH: acha o artefato da árvore, confere, cria a tag e o GitHub Release
-    Dev->>BI: publish.py sync + Publish Resource Folder (homologação)
-    Dev->>BI: smoke: instala pelo BOM e confere o sha256
-    Dev->>BI: o mesmo artefato em produção, depois da aprovação
+    Rel->>Rel: pruebas del conjunto + paridad + bump de la app + manifiesto
+    Dev->>CI: abre el PR con el bump y el manifiesto
+    CI->>CI: construye los wheels una vez, guarda el artefacto y simula la promoción
+    Dev->>GH: merge en main
+    GH->>GH: encuentra el artefacto del árbol, comprueba, crea la etiqueta y el GitHub Release
+    Dev->>BI: publish.py sync + Publish Resource Folder (homologación)
+    Dev->>BI: smoke: instala mediante el BOM y comprueba el sha256
+    Dev->>BI: el mismo artefacto en producción, después de la aprobación
 ```
 
-## 7. Colinha de comandos
+## 7. Chuleta de comandos
 
-| Quero… | Comando |
+| Quiero… | Comando |
 |---|---|
-| Criar uma unidade nova | `uv run dev new <kind> <id> --depends-on <ids>` ([ARQUITETURA.md](ARQUITETURA.md), seção 8) |
-| Ver a versão de cada unidade | `uv run dev version` |
-| Subir a versão de **uma** unidade | `uv run dev bump <unidade> <patch\|minor\|major\|X.Y.Z>` |
-| Ver o que a branch afeta | `uv run dev affected` |
-| Rodar os testes (todos ou só os afetados) | `uv run dev test [--affected]` |
-| Gate único (manifesto, versões, fronteiras, mypy) | `uv run dev check` |
-| Empacotar o fecho de um app, com BOM | `uv run dev build <app>` (em `dist/<app>/`) |
-| Gerar o wheel de uma unidade solta | `uv run dev build <unidade>` |
-| Ver o release sem fazer nada | `uv run dev release <app> <parte> --dry-run` |
-| Release de um app (com teste) | `uv run dev release <app> <parte>` |
-| Ver o que o deploy faria no Built-in | `python deploy/fabric/publish.py plan --app <app> --builtin <pasta>` |
+| Crear una unidad nueva | `uv run dev new <kind> <id> --depends-on <ids>` ([ARQUITETURA.md](ARQUITETURA.md), sección 8) |
+| Ver la versión de cada unidad | `uv run dev version` |
+| Incrementar la versión de **una** unidad | `uv run dev bump <unidade> <patch\|minor\|major\|X.Y.Z>` |
+| Ver qué afecta la rama | `uv run dev affected` |
+| Ejecutar las pruebas (todas o solo las afectadas) | `uv run dev test [--affected]` |
+| Gate único (manifiesto, versiones, límites, mypy) | `uv run dev check` |
+| Empaquetar el conjunto de dependencias de una app, con BOM | `uv run dev build <app>` (en `dist/<app>/`) |
+| Generar el wheel de una unidad independiente | `uv run dev build <unidade>` |
+| Ver el release sin hacer nada | `uv run dev release <app> <parte> --dry-run` |
+| Release de una app (con pruebas) | `uv run dev release <app> <parte>` |
+| Ver qué haría el despliegue en Built-in | `python deploy/fabric/publish.py plan --app <app> --builtin <pasta>` |
 
-## 8. Erros que este modelo evita
+## 8. Errores que este modelo evita
 
-- **Republicar tudo quando mexeu numa unidade** → o `bump` mexe numa só; a versão do app só sobe no
-  release.
-- **Servir unidade nova sem provar o app** → o `release` roda os testes do fecho e a paridade antes
-  de subir o app; falhou, para tudo.
-- **Mesmo número, outro conteúdo** → o gate de versão no `dev check`, o BOM com sha256 e o smoke.
-- **Pino cascateando** → dependências internas sem `==`; um lock só, em faixa.
-- **Wheel esquecido no Fabric** → o fecho vem do manifesto, e o instalador recusa o que não bate com
-  o BOM.
-- **Pacote publicado diferente do testado** → o build oficial é um só, no CI do PR; o release só
-  promove esse artefato, depois de conferir a árvore de arquivos e o sha256 de cada wheel.
-- **Credencial do Fabric ao alcance de um job do GitHub** → o workflow de release não usa credencial
-  do Fabric; a publicação em produção é manual e depende da aprovação dos donos.
+- **Republicar todo al modificar una unidad** → `bump` modifica una sola; la versión de la app solo
+  aumenta en el release.
+- **Servir una unidad nueva sin probar la app** → `release` ejecuta las pruebas del conjunto y la
+  paridad antes de incrementar la versión de la app; si falla, detiene todo.
+- **Mismo número, otro contenido** → el gate de versión en `dev check`, el BOM con sha256 y el smoke.
+- **Versiones fijadas en cascada** → dependencias internas sin `==`; un solo lock, con rangos.
+- **Wheel olvidado en Fabric** → el conjunto viene del manifiesto y el instalador rechaza lo que no
+  coincide con el BOM.
+- **Paquete publicado diferente del probado** → el build oficial es uno solo, en CI del PR; el release
+  solo promueve ese artefacto, después de comprobar el árbol de archivos y el sha256 de cada wheel.
+- **Credencial de Fabric al alcance de un job de GitHub** → el workflow de release no usa credenciales
+  de Fabric; la publicación en producción es manual y depende de la aprobación de los responsables.

@@ -1,93 +1,94 @@
-# Base de conhecimento da plataforma
+# Base de conocimiento de la plataforma
 
-Conhecimento **destilado** do monorepo inteiro: o que a IA lê no começo de cada sessão em vez de
-re-explorar o código, e o que uma pessoa nova lê antes de abrir a documentação longa.
+Conocimiento **destilado** de todo el monorepositorio: lo que la IA lee al inicio de cada sesión en
+lugar de volver a explorar el código, y lo que una persona nueva lee antes de abrir la documentación
+extensa.
 
-Não substitui a documentação longa — resume e aponta. Regra completa e mapa das fontes longas:
+No sustituye la documentación extensa: resume y señala. Regla completa y mapa de las fuentes extensas:
 [fontes/README.md](fontes/README.md).
 
-## Duas KBs: a da plataforma e a de cada produto
+## Dos KB: la de la plataforma y la de cada producto
 
-O `Br-Automation` é um monorepo: unidades de plataforma em `libs/`, produtos em `products/` e apps
-em `apps/`. A KB acompanha essa divisão desde a SPEC-RM-60:
+`Br-Automation` es un monorepositorio: unidades de plataforma en `libs/`, productos en `products/`
+y apps en `apps/`. La KB sigue esta división desde la SPEC-RM-60:
 
-| KB | O que guarda |
+| KB | Qué guarda |
 |---|---|
-| `docs/kb/` (esta) | o que vale para o monorepo inteiro: Fabric, Delta, deploy, ferramental, fluxo de trabalho e as decisões de arquitetura |
-| [`products/field-automation/docs/kb/`](../../products/field-automation/docs/kb/README.md) | o que só faz sentido no produto de campo: layers de um survey, checkpoint, e-mail do campo, templates em branco e as decisões do produto |
+| `docs/kb/` (esta) | lo que vale para todo el monorepositorio: Fabric, Delta, despliegue, herramientas, flujo de trabajo y decisiones de arquitectura |
+| [`products/field-automation/docs/kb/`](../../products/field-automation/docs/kb/README.md) | lo que solo tiene sentido en el producto de campo: capas de un survey, checkpoint, correo de campo, plantillas en blanco y decisiones del producto |
 
-Na dúvida, a nota fica aqui. Notas como [delta-log-nao-se-limpa.md](delta-log-nao-se-limpa.md) usam
-exemplos do campo, mas o mecanismo que descrevem vale para qualquer projeto que use delta-rs. A
-pergunta que decide é: **um segundo produto precisaria desta nota?** Se sim, é da plataforma.
+En caso de duda, la nota queda aquí. Notas como [delta-log-nao-se-limpa.md](delta-log-nao-se-limpa.md)
+usan ejemplos de campo, pero el mecanismo que describen vale para cualquier proyecto que use delta-rs.
+La pregunta decisiva es: **¿un segundo producto necesitaría esta nota?** Si es así, es de la plataforma.
 
-Cada nota declara isso no frontmatter:
+Cada nota lo declara en el frontmatter:
 
 ```yaml
-escopo: plataforma     # vale para o monorepo inteiro
-escopo: field-sync     # so faz sentido dentro do produto de campo
+escopo: plataforma     # vale para todo el monorepositorio
+escopo: field-sync     # solo tiene sentido dentro del producto de campo
 ```
 
-## As notas
+## Las notas
 
-Preencha esta tabela conforme a KB crescer. **Nota nova sem linha aqui fica invisível.**
+Completa esta tabla a medida que crezca la KB. **Una nota nueva sin una línea aquí queda invisible.**
 
-| Nota | Escopo | Para quê | Que gasto evita |
+| Nota | Alcance | Para qué | Qué gasto evita |
 |---|---|---|---|
-| [mapa-codigo.md](mapa-codigo.md) | plataforma | onde fica cada coisa, quem pode importar quem | varrer o repositório inteiro para achar um módulo |
-| [glossario.md](glossario.md) | plataforma | termos de negócio e siglas do domínio | deduzir termo a partir do código |
-| [gotchas.md](gotchas.md) | plataforma | defeitos já pagos: sintoma → causa → solução — inclui **três itens em aberto**: a chave `signature` (em vez de `signature_field`) faz o visto da ficha de temperatura de sondagem não sair no PDF, e as duas correções possíveis mudam o impresso; a medição no Fabric do cache do histórico de arquivos, que sobe depois da janela da poeira; e a sessão de mais de 1 hora, em que os tokens do ArcGIS e do OneLake vencem sem renovação (issue 159 do repositório anterior, não migrada) | redebugar o mesmo bug, apagar uma chave de layout que o aviso do log diz ignorar mas o renderizador lê, ler no painel o histórico de antes da última gravação do job, deixar uma sessão de painel passar de 1 hora, ou ler o `Afetadas:` de um PR com bump como o escopo da mudança |
-| [ambiente-local-no-windows.md](ambiente-local-no-windows.md) | plataforma | os 4 atritos de montar e usar o ambiente no Windows corporativo: política `AllSigned`, `uv` fora do PATH, `uv sync` puro que apaga os grupos, e o `python` do PATH que não enxerga os pacotes do repositório | perder uma tarde no setup, trabalhar com metade das dependências sem perceber, ou concluir que um comando do app está quebrado quando é o interpretador errado |
-| [o-tool-mente-que-deu-certo.md](o-tool-mente-que-deu-certo.md) | plataforma | o padrão de defeito mais caro do ferramental, e a pergunta que ele obriga a fazer | achar o quinto buraco do scaffolder do jeito difícil |
-| [notebook-python-do-fabric.md](notebook-python-do-fabric.md) | plataforma | as 6 armadilhas do notebook Python: ordem das células, lakehouse cross-workspace, wheels em `builtin/`, o `%run` que exige célula exclusiva — nem comentário junto, ao contrário do `%pip` —, o `widgets.Output` que não mostra nada, nem o erro, e o nome de quem roda, que sai de `runtime.context["userName"]` e nunca de variável de ambiente | perder uma rodada de smoke por configuração apagada em silêncio, não entender por que `%run` falha enquanto `%pip` convive com código, montar tela com botão que roda e não mostra nada, ou registrar autor que qualquer um pode forjar |
-| [secret-do-key-vault-usa-hifen.md](secret-do-key-vault-usa-hifen.md) | plataforma | por que o secret do Key Vault vai com hífen e a variável de ambiente continua com underscore, o único ponto onde traduzir `_` por `-`, os três cofres (um por sistema) e por que quem busca é o app e não o notebook | renomear `ARCGIS_USERNAME` em dezenas de arquivos, quebrar a env var com hífen, procurar o segredo no cofre errado, ou transformar segredo ausente em alarme falso de 5 em 5 minutos |
-| [delta-log-nao-se-limpa.md](delta-log-nao-se-limpa.md) | plataforma | por que o `_delta_log` cresce, o que de fato encolhe (medido em 2026-09-06: −76% de arquivos, −51% no tempo de gravação) e o modelo de custo de escrita | culpar a manutenção das 04:00, que estruturalmente não trata disso; ou concluir que limpar não vale, a partir de um teste feito em tabela pequena |
-| [de-onde-sai-a-branch.md](de-onde-sai-a-branch.md) | plataforma | trunk-based: branch de trabalho sai da `main` e volta para a `main` por PR pequeno com squash; `develop` e `testing` foram arquivadas; draft PR é a pista livre | abrir PR para a `develop` por hábito antigo, ou mandar PR grande achando que ainda existe amortecedor antes da `main` |
-| [codigo-que-ninguem-liga.md](codigo-que-ninguem-liga.md) | plataforma | cinco pedaços que nenhum composition root instancia, e a busca de 1 linha que revela isso — **pergunta aberta**, com issue própria: trabalho futuro ou código morto? | investir uma tarde consertando, testando ou apagando código que ninguém executa, sem saber qual dos dois casos é |
-| [hook-e-ci-precisam-checar-a-mesma-coisa.md](hook-e-ci-precisam-checar-a-mesma-coisa.md) | plataforma | por que hook e CI têm que rodar a mesma versão, alcance, plugins e config — e os 4 casos medidos em 2026-09 (mypy 1.8 contra 2.x, lote contra alvo fixo, D401 que não lê português, e `args:` no hook silenciando o `.flake8`) | perder tempo achando que a própria mudança quebrou algo, quando o hook barra por linha alheia que o CI nunca viu |
-| [products/field-automation/docs/kb/](../../products/field-automation/docs/kb/README.md) | field-sync | a KB do produto de campo: layers de um survey, `last_poll_utc` que não é batimento, o conector de e-mail, templates em branco e as decisões 006 e 007 | procurar aqui o que é só do campo |
-| [fontes/README.md](fontes/README.md) | plataforma | a regra da fonte destilada e o mapa dos documentos longos | reler doc longo que já tem nota, ou não achar o doc que ainda não tem |
-| _exemplo:_ [runbooks/\<nome\>.md](runbooks/README.md) | — | _passo a passo operacional_ | _reler o doc longo inteiro_ |
-| [decisoes/001-rbac-de-renderizacao-recomendado.md](decisoes/001-rbac-de-renderizacao-recomendado.md) | plataforma | por que RBAC de renderização é recomendado, não escafoldado | reintroduzir papéis de outro projeto como se fossem genéricos |
-| [decisoes/002-versionamento-independente-por-pacote.md](decisoes/002-versionamento-independente-por-pacote.md) | plataforma | por que cada pacote versiona sozinho e o app só sobe no release | reintroduzir lockstep e republicar os 9 por causa de 1 |
-| [decisoes/003-microservico-e-opcao-nao-meta.md](decisoes/003-microservico-e-opcao-nao-meta.md) | plataforma | por que microserviço é opção de extração, não meta; critério de quando extrair | fragmentar por princípio e cair no monólito distribuído |
-| [decisoes/004-failover-de-email-so-em-falha-confirmada.md](decisoes/004-failover-de-email-so-em-falha-confirmada.md) | plataforma | rota de reserva de e-mail só entra em recusa respondida, nunca em timeout; anexo acima do teto sai com aviso no corpo; e o contrato do **Email Gateway V2** desde 2026-09-16 (`To` em lista, teto medido de 25 MiB, `messageId` no sucesso, `/Health` para checar a rota sem gastar e-mail) | "melhorar" o failover para cair também em timeout e duplicar e-mail; mandar destinatários colados num campo `To` e tomar `502` sem causa; confiar em teto de anexo informado em vez de medido |
-| [decisoes/005-branch-sai-da-main.md](decisoes/005-branch-sai-da-main.md) | plataforma | **substituída pela 009.** Por que a branch de trabalho passou a sair da `main`, o que essa escolha custava quando a `develop` estava à frente, e por que o gate de CI não precisou mudar | reabrir a discussão sem saber o que já foi pesado, ou mexer no `enforce-pr-source` achando que ele bloqueia a origem |
-| [decisoes/008-estrutura-apps-products-libs.md](decisoes/008-estrutura-apps-products-libs.md) | plataforma | estrutura `apps/`, `products/`, `libs/` e o critério de promoção para `libs/` por potencial de reúso (as quatro perguntas) | criar `core` ou `persistence` global, pasta `adapters/` de topo, ou esperar o segundo produto para extrair o que já é genérico |
-| [decisoes/009-trunk-based-e-release-por-app.md](decisoes/009-trunk-based-e-release-por-app.md) | plataforma | trunk-based com tag por app e ambientes como promoção do mesmo artefato; substitui a 005 na SPEC-RM-05 | voltar a ter `develop` compartilhada e travar o release de um produto pelo outro |
-| [decisoes/010-python-3-13-e-lock-unico.md](decisoes/010-python-3-13-e-lock-unico.md) | plataforma | Python 3.13 oficial e mínimo (TI proíbe abaixo); um `uv.lock` para o monorepo | pinar versão exata num membro e quebrar a resolução do workspace; subir Python junto com mudança de pasta |
-| [decisoes/011-tooling-proprio-antes-de-moon.md](decisoes/011-tooling-proprio-antes-de-moon.md) | plataforma | `dev` CLI próprio para afetados, build e release; gatilho para avaliar moon | adotar orquestrador novo sem o gatilho, mantendo dois grafos |
-| [decisoes/012-manifesto-unit-yaml.md](decisoes/012-manifesto-unit-yaml.md) | plataforma | `unit.yaml` por unidade, schema v1, e o que é gerado dele | editar `.importlinter` ou `CODEOWNERS` à mão; inflar o schema com campos sem uso |
-| [decisoes/013-granularidade-de-pacotes.md](decisoes/013-granularidade-de-pacotes.md) | plataforma | um pacote por lib, `davbr_platform` consolidado, um pacote por produto | quebrar o produto em pacotes sem release independente e encher o Built-in de wheels |
-| [decisoes/014-confidencialidade-de-cliente-no-repositorio.md](decisoes/014-confidencialidade-de-cliente-no-repositorio.md) | plataforma | nenhum dado de cliente versionado, configuração de cliente fora do código, repositório próprio só por contrato | versionar workflow de produção ou fixture real de cliente |
-| [decisoes/015-nomes-finais-na-onda.md](decisoes/015-nomes-finais-na-onda.md) | plataforma | unidade nasce com o nome `davbr_` final e os consumidores trocam o import no mesmo PR | mover sem renomear e refatorar cada consumidor duas vezes |
-| [decisoes/016-dois-motores-delta-ate-decisao.md](decisoes/016-dois-motores-delta-ate-decisao.md) | plataforma | Spark e delta-rs como adapters irmãos até a decisão com medição | apagar um motor no meio da refatoração estrutural |
-| [decisoes/017-poda-antes-de-mover.md](decisoes/017-poda-antes-de-mover.md) | field-sync | código que não roda em produção é apagado antes de mover, com tag `pre-poda-refatoracao` | migrar fluxo dormente e carregar defeito não percebido |
-| [decisoes/018-excecao-porta-publicada-pelo-canal.md](decisoes/018-excecao-porta-publicada-pelo-canal.md) | plataforma | `davbr_notifications` publica o `EmailSenderPort`; exceção única à regra da porta do consumidor | estender a exceção a outras libs, ou repetir o contrato de e-mail em cada produto |
+| [mapa-codigo.md](mapa-codigo.md) | plataforma | dónde está cada cosa, quién puede importar a quién | recorrer todo el repositorio para encontrar un módulo |
+| [glossario.md](glossario.md) | plataforma | términos de negocio y siglas del dominio | deducir términos a partir del código |
+| [gotchas.md](gotchas.md) | plataforma | defectos ya pagados: síntoma → causa → solución; incluye **tres puntos abiertos**: la clave `signature` (en vez de `signature_field`) impide que la firma de la ficha de temperatura de perforación aparezca en el PDF, y las dos correcciones posibles cambian el impreso; la medición en Fabric de la caché del historial de archivos, que aumenta después de la ventana de polvo; y la sesión de más de una hora, en que vencen sin renovación los tokens de ArcGIS y OneLake (issue 159 del repositorio anterior, no migrada) | volver a depurar el mismo bug, borrar una clave de diseño que el aviso del log dice ignorar pero el renderizador lee, leer en el panel el historial anterior a la última escritura del job, dejar que una sesión del panel pase de una hora o interpretar `Afetadas:` de un PR con bump como el alcance del cambio |
+| [ambiente-local-no-windows.md](ambiente-local-no-windows.md) | plataforma | las 4 dificultades de preparar y usar el entorno en Windows corporativo: política `AllSigned`, `uv` fuera del PATH, `uv sync` sin grupos que los elimina y el `python` del PATH que no ve los paquetes del repositorio | perder una tarde en la configuración, trabajar con la mitad de las dependencias sin darse cuenta o concluir que un comando de la app está roto cuando el intérprete es incorrecto |
+| [o-tool-mente-que-deu-certo.md](o-tool-mente-que-deu-certo.md) | plataforma | el patrón de defecto más costoso de las herramientas y la pregunta que obliga a hacer | encontrar el quinto agujero del scaffolder de la forma difícil |
+| [notebook-python-do-fabric.md](notebook-python-do-fabric.md) | plataforma | las 6 trampas del notebook Python: orden de las celdas, lakehouse entre workspaces, wheels en `builtin/`, `%run` que exige una celda exclusiva — ni siquiera con un comentario, a diferencia de `%pip` —, `widgets.Output` que no muestra nada, ni siquiera el error, y el nombre de quien ejecuta, que sale de `runtime.context["userName"]` y nunca de una variable de entorno | perder una ejecución de smoke por configuración borrada en silencio, no entender por qué falla `%run` mientras `%pip` convive con código, crear una pantalla con un botón que funciona pero no muestra nada, o registrar un autor que cualquiera puede falsificar |
+| [secret-do-key-vault-usa-hifen.md](secret-do-key-vault-usa-hifen.md) | plataforma | por qué el secreto de Key Vault usa guion y la variable de entorno conserva el guion bajo, el único punto donde traducir `_` por `-`, los tres almacenes de secretos (uno por sistema) y por qué busca la app y no el notebook | renombrar `ARCGIS_USERNAME` en decenas de archivos, romper la variable de entorno con un guion, buscar el secreto en el almacén equivocado o convertir un secreto ausente en una falsa alarma cada 5 minutos |
+| [delta-log-nao-se-limpa.md](delta-log-nao-se-limpa.md) | plataforma | por qué crece `_delta_log`, qué disminuye realmente (medido el 2026-09-06: −76 % de archivos, −51 % en tiempo de escritura) y el modelo de costo de escritura | culpar al mantenimiento de las 04:00, que estructuralmente no trata esto; o concluir que limpiar no vale la pena a partir de una prueba en una tabla pequeña |
+| [de-onde-sai-a-branch.md](de-onde-sai-a-branch.md) | plataforma | trunk-based: la rama de trabajo sale de `main` y vuelve a `main` mediante un PR pequeño con squash; `develop` y `testing` se archivaron; el draft PR es la pista libre | abrir un PR hacia `develop` por costumbre o enviar un PR grande pensando que todavía existe un amortiguador antes de `main` |
+| [codigo-que-ninguem-liga.md](codigo-que-ninguem-liga.md) | plataforma | cinco fragmentos que ningún composition root instancia y la búsqueda de una línea que lo revela: **pregunta abierta**, con issue propia: ¿trabajo futuro o código muerto? | invertir una tarde arreglando, probando o eliminando código que nadie ejecuta sin saber cuál de los dos casos es |
+| [hook-e-ci-precisam-checar-a-mesma-coisa.md](hook-e-ci-precisam-checar-a-mesma-coisa.md) | plataforma | por qué hook y CI deben ejecutar la misma versión, alcance, plugins y configuración; y los 4 casos medidos en 2026-09 (mypy 1.8 frente a 2.x, lote frente a objetivo fijo, D401 que no lee portugués y `args:` en el hook silenciando `.flake8`) | perder tiempo pensando que el propio cambio rompió algo cuando el hook bloquea por una línea ajena que CI nunca vio |
+| [products/field-automation/docs/kb/](../../products/field-automation/docs/kb/README.md) | field-sync | la KB del producto de campo: capas de un survey, `last_poll_utc` que no es latido, el conector de correo, plantillas en blanco y decisiones 006 y 007 | buscar aquí lo que es solo de campo |
+| [fontes/README.md](fontes/README.md) | plataforma | la regla de la fuente destilada y el mapa de documentos extensos | releer un documento extenso que ya tiene nota o no encontrar el que aún no la tiene |
+| _ejemplo:_ [runbooks/\<nome\>.md](runbooks/README.md) | — | _paso a paso operativo_ | _releer todo el documento extenso_ |
+| [decisoes/001-rbac-de-renderizacao-recomendado.md](decisoes/001-rbac-de-renderizacao-recomendado.md) | plataforma | por qué se recomienda RBAC de renderizado, pero no se genera en el scaffold | reintroducir roles de otro proyecto como si fueran genéricos |
+| [decisoes/002-versionamento-independente-por-pacote.md](decisoes/002-versionamento-independente-por-pacote.md) | plataforma | por qué cada paquete se versiona por separado y la app solo incrementa su versión en el release | reintroducir lockstep y republicar los 9 por causa de 1 |
+| [decisoes/003-microservico-e-opcao-nao-meta.md](decisoes/003-microservico-e-opcao-nao-meta.md) | plataforma | por qué un microservicio es una opción de extracción, no una meta; criterio para decidir cuándo extraer | fragmentar por principio y caer en el monolito distribuido |
+| [decisoes/004-failover-de-email-so-em-falha-confirmada.md](decisoes/004-failover-de-email-so-em-falha-confirmada.md) | plataforma | la ruta de respaldo de correo solo entra ante un rechazo con respuesta, nunca ante timeout; un adjunto por encima del límite se envía con aviso en el cuerpo; y el contrato de **Email Gateway V2** desde 2026-09-16 (`To` en lista, límite medido de 25 MiB, `messageId` en caso de éxito, `/Health` para comprobar la ruta sin gastar un correo) | «mejorar» el failover para activarlo también ante timeout y duplicar el correo; enviar destinatarios concatenados en un campo `To` y recibir `502` sin causa; confiar en un límite de adjuntos informado en vez de medido |
+| [decisoes/005-branch-sai-da-main.md](decisoes/005-branch-sai-da-main.md) | plataforma | **sustituida por la 009.** Por qué la rama de trabajo pasó a salir de `main`, qué costaba esa elección cuando `develop` estaba por delante y por qué no fue necesario cambiar el gate de CI | reabrir la discusión sin saber lo que ya se evaluó o modificar `enforce-pr-source` pensando que bloquea el origen |
+| [decisoes/008-estrutura-apps-products-libs.md](decisoes/008-estrutura-apps-products-libs.md) | plataforma | estructura `apps/`, `products/`, `libs/` y criterio de promoción a `libs/` por potencial de reutilización (las cuatro preguntas) | crear un `core` o `persistence` global, una carpeta `adapters/` de nivel superior o esperar al segundo producto para extraer lo que ya es genérico |
+| [decisoes/009-trunk-based-e-release-por-app.md](decisoes/009-trunk-based-e-release-por-app.md) | plataforma | trunk-based con etiqueta por app y entornos como promoción del mismo artefacto; sustituye a la 005 en la SPEC-RM-05 | volver a tener una `develop` compartida y bloquear el release de un producto por otro |
+| [decisoes/010-python-3-13-e-lock-unico.md](decisoes/010-python-3-13-e-lock-unico.md) | plataforma | Python 3.13 oficial y mínimo (TI prohíbe versiones inferiores); un `uv.lock` para el monorepositorio | fijar una versión exacta en un miembro y romper la resolución del workspace; actualizar Python junto con un cambio de carpeta |
+| [decisoes/011-tooling-proprio-antes-de-moon.md](decisoes/011-tooling-proprio-antes-de-moon.md) | plataforma | CLI `dev` propia para afectados, build y release; condición para evaluar moon | adoptar un orquestador nuevo sin que se cumpla la condición y mantener dos grafos |
+| [decisoes/012-manifesto-unit-yaml.md](decisoes/012-manifesto-unit-yaml.md) | plataforma | `unit.yaml` por unidad, schema v1 y lo que se genera a partir de él | editar `.importlinter` o `CODEOWNERS` a mano; inflar el schema con campos sin uso |
+| [decisoes/013-granularidade-de-pacotes.md](decisoes/013-granularidade-de-pacotes.md) | plataforma | un paquete por librería, `davbr_platform` consolidado, un paquete por producto | dividir el producto en paquetes sin release independiente y llenar Built-in de wheels |
+| [decisoes/014-confidencialidade-de-cliente-no-repositorio.md](decisoes/014-confidencialidade-de-cliente-no-repositorio.md) | plataforma | ningún dato de cliente versionado, configuración de cliente fuera del código, repositorio propio solo por contrato | versionar un workflow de producción o una fixture real de cliente |
+| [decisoes/015-nomes-finais-na-onda.md](decisoes/015-nomes-finais-na-onda.md) | plataforma | la unidad nace con el nombre `davbr_` definitivo y los consumidores cambian el import en el mismo PR | mover sin renombrar y refactorizar cada consumidor dos veces |
+| [decisoes/016-dois-motores-delta-ate-decisao.md](decisoes/016-dois-motores-delta-ate-decisao.md) | plataforma | Spark y delta-rs como adapters hermanos hasta la decisión con mediciones | eliminar un motor en medio de la refactorización estructural |
+| [decisoes/017-poda-antes-de-mover.md](decisoes/017-poda-antes-de-mover.md) | field-sync | el código que no se ejecuta en producción se elimina antes de moverlo, con la etiqueta `pre-poda-refatoracao` | migrar un flujo inactivo y arrastrar un defecto inadvertido |
+| [decisoes/018-excecao-porta-publicada-pelo-canal.md](decisoes/018-excecao-porta-publicada-pelo-canal.md) | plataforma | `davbr_notifications` publica `EmailSenderPort`; única excepción a la regla del puerto del consumidor | extender la excepción a otras librerías o repetir el contrato de correo en cada producto |
 
-## Como manter
+## Cómo mantenerla
 
-- **Escrever nota nova:** copie [templates/nota-padrao.md](templates/nota-padrao.md) (nota comum) ou
-  [templates/decisao-padrao.md](templates/decisao-padrao.md) (ADR) e preencha o frontmatter.
-- **`cobre:`** é o que faz a detecção automática funcionar: liste o caminho mais **estreito** que
-  ainda representa a nota. Caminho largo dispara em todo commit e vira ruído; alerta ruidoso é
-  alerta ignorado. `cobre: []` para a nota que deliberadamente não deriva de código (glossário,
-  gotchas, fontes).
-- **Detecção automática:** `.claude/scripts/kb-freshness.sh` roda no início de cada sessão (hook
-  `SessionStart`, só leitura, registrado em `.claude/settings.json`) e avisa quando um caminho
-  coberto recebeu commit depois da nota.
-- **Auditoria:** `/kb-sync` (definido em `.claude/commands/kb-sync.md`) confere a KB inteira contra
-  o código, decide pelo protocolo A → B → C
-  ([decision-protocol.md](../../.github/agents/skills/decision-protocol.md), com o papel das
-  empresas feito pelo agente [software-engineer.agent.md](../../.github/agents/software-engineer.agent.md))
-  e aplica. Bom hábito: antes de abrir PR. Ele **não pede aprovação** — relata no fim, e o diff do
-  PR é onde se revisa.
-- **Falso alarme deixa rastro:** o detector zera o sinal quando a **nota** recebe commit. Auditou e
-  concluiu que não há o que corrigir? Registre numa seção `## Revisões` no fim da nota, com data e o
-  porquê. Sem isso o mesmo alerta volta em toda sessão, e alerta que não pede ação nenhuma é o que
-  faz a pessoa ignorar todos. Falso alarme **não** se resolve mexendo no `cobre:`.
+- **Escribir una nota nueva:** copia [templates/nota-padrao.md](templates/nota-padrao.md) (nota común)
+  o [templates/decisao-padrao.md](templates/decisao-padrao.md) (ADR) y completa el frontmatter.
+- **`cobre:`** hace funcionar la detección automática: enumera la ruta más **específica** que todavía
+  representa la nota. Una ruta amplia se dispara en cada commit y genera ruido; una alerta ruidosa
+  se ignora. `cobre: []` para la nota que deliberadamente no deriva de código (glosario, gotchas, fuentes).
+- **Detección automática:** `.claude/scripts/kb-freshness.sh` se ejecuta al inicio de cada sesión (hook
+  `SessionStart`, solo lectura, registrado en `.claude/settings.json`) y avisa cuando una ruta cubierta
+  recibió un commit después de la nota.
+- **Auditoría:** `/kb-sync` (definido en `.claude/commands/kb-sync.md`) comprueba toda la KB frente
+  al código, decide por el protocolo A → B → C
+  ([decision-protocol.md](../../.github/agents/skills/decision-protocol.md), con el papel de las
+  empresas a cargo del agente [software-engineer.agent.md](../../.github/agents/software-engineer.agent.md))
+  y aplica. Buen hábito: antes de abrir un PR. **No pide aprobación**: informa al final y el diff
+  del PR es donde se revisa.
+- **Una falsa alarma deja rastro:** el detector borra la señal cuando la **nota** recibe un commit.
+  ¿Auditaste y concluiste que no hay nada que corregir? Regístralo en una sección `## Revisões` al
+  final de la nota, con la fecha y el motivo. Sin esto, la misma alerta vuelve en cada sesión, y las
+  alertas que no piden ninguna acción hacen que la persona las ignore todas. Una falsa alarma
+  **no** se resuelve cambiando `cobre:`.
 
-## Regra inegociável
+## Regla innegociable
 
-Nenhuma nota pode conter valor de variável de ambiente, credencial, token, connection string, ID de
-recurso/ambiente, caminho absoluto de máquina ou e-mail de pessoa. Elas vão para o git e viram
-contexto de IA. Cite o **nome** da variável; `.env.sample` é a referência, `.env` nunca.
+Ninguna nota puede contener el valor de una variable de entorno, credencial, token, cadena de conexión,
+ID de recurso o entorno, ruta absoluta de máquina o correo de una persona. Van a git y se convierten
+en contexto para IA. Cita el **nombre** de la variable; `.env.sample` es la referencia, nunca `.env`.

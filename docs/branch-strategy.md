@@ -1,47 +1,47 @@
-# Estratégia de branches
+# Estrategia de ramas
 
-Convenção mínima que todo projeto novo criado a partir deste kit deve seguir. Decisão:
-[kb/decisoes/009](kb/decisoes/009-trunk-based-e-release-por-app.md) (trunk-based com release por
-app), que substitui a [005](kb/decisoes/005-branch-sai-da-main.md).
+Convención mínima que debe seguir cada proyecto nuevo creado a partir de este kit. Decisión:
+[kb/decisoes/009](kb/decisoes/009-trunk-based-e-release-por-app.md) (trunk-based con release por
+app), que sustituye a la [005](kb/decisoes/005-branch-sai-da-main.md).
 
-## O modelo
+## El modelo
 
-- **`main`** — a **única** branch protegida. É dela que sai toda branch de trabalho, e é para ela que
-  volta todo PR. Ninguém dá push direto nela: o ruleset do GitHub recusa no servidor e o hook local
-  (`no-commit-to-protected-branch`) recusa antes de sair da máquina.
-- **Branches de trabalho** saem da `main` e voltam por PR para a `main`: `feat/<nome>`, `fix/<nome>`,
-  `chore/<nome>`, `docs/<nome>`. Com issue, o nome leva o número: `feat/123-incremental-cas`.
-- **PR pequeno.** É a proteção principal do modelo: o que passa pelo CI cai direto na base de todo
-  mundo. Trabalho incompleto entra na `main` desligado no app, ou atrás de flag.
-- **Merge só por squash**, com histórico linear. O título do PR vira a mensagem do commit na `main`
-  (Conventional Commits, com `(#NN)` no fim).
-- **Release é tag por app** (`<app>@<versão>`, ex.: `field-sync-job@1.4.0`), criada só pelo workflow
-  de release (SPEC-RM-07). `dev`, `hml` e `prod` são promoção do mesmo artefato.
+- **`main`**: la **única** rama protegida. De ella sale cada rama de trabajo y a ella vuelve cada
+  PR. Nadie hace push directo: el ruleset de GitHub lo rechaza en el servidor y el hook local
+  (`no-commit-to-protected-branch`) lo rechaza antes de salir de la máquina.
+- **Las ramas de trabajo** salen de `main` y vuelven mediante PR a `main`: `feat/<nome>`, `fix/<nome>`,
+  `chore/<nome>`, `docs/<nome>`. Con issue, el nombre lleva el número: `feat/123-incremental-cas`.
+- **PR pequeño.** Es la protección principal del modelo: lo que pasa por CI llega directamente a la
+  base de todos. El trabajo incompleto entra en `main` desactivado en la app o detrás de una flag.
+- **Merge solo por squash**, con historial lineal. El título del PR se convierte en el mensaje del
+  commit en `main` (Conventional Commits, con `(#NN)` al final).
+- **Release es una etiqueta por app** (`<app>@<versão>`, p. ej., `field-sync-job@1.4.0`), creada
+  solo por el workflow de release (SPEC-RM-07). `dev`, `hml` y `prod` son promociones del mismo artefacto.
 
 ```bash
 git fetch origin
 git switch -c feat/<slug> origin/main
 ```
 
-Note o `origin/main`, não a `main` local — que pode estar velha. Nada de
-`git switch main && git pull` antes: manter cópia local de branch protegida só cria a pergunta "a
-minha está atualizada?", e é assim que alguém acaba commitando nela por engano.
+Observa `origin/main`, no la `main` local, que puede estar desactualizada. Nada de
+`git switch main && git pull` antes: mantener una copia local de la rama protegida solo crea la
+pregunta «¿está actualizada la mía?», y así es como alguien termina haciendo commit en ella por error.
 
-Com issue aberta, o GitHub cria a branch já ligada a ela:
+Con una issue abierta, GitHub crea la rama ya vinculada a ella:
 
 ```bash
 gh issue develop 123 --name feat/123-incremental-cas --base main
 ```
 
-### O dia a dia
+### El día a día
 
 ```text
-1. Issue no projeto      com as labels de produto, unidade e tipo
-2. Branch                saindo da origin/main
-3. PR em draft           o CI roda; o botão de merge fica travado
-4. Ready for review      o CODEOWNERS pede a revisão dos donos
-5. Squash merge          "feat(incremental-processing): ... (#140)" com "Closes #123"
-6. Release               tag <app>@<versão> pelo workflow de release
+1. Issue en el proyecto  con las etiquetas de producto, unidad y tipo
+2. Rama                  saliendo de origin/main
+3. PR en draft           CI se ejecuta; el botón de merge queda bloqueado
+4. Ready for review      CODEOWNERS solicita la revisión de los responsables
+5. Squash merge          "feat(incremental-processing): ... (#140)" con "Closes #123"
+6. Release               etiqueta <app>@<versão> mediante el workflow de release
 ```
 
 ```mermaid
@@ -49,70 +49,70 @@ gitGraph
    commit id: "init"
    branch feat/a
    checkout feat/a
-   commit id: "trabalho A"
+   commit id: "trabajo A"
    checkout main
    merge feat/a id: "squash A (#10)"
    branch fix/b
    checkout fix/b
-   commit id: "trabalho B"
+   commit id: "trabajo B"
    checkout main
    merge fix/b id: "squash B (#11)" tag: "field-sync-job@1.4.1"
 ```
 
-### O draft PR é a pista livre
+### El draft PR es la pista libre
 
-Para descobrir se o CI quebra antes de pedir revisão, abra o PR em **draft** (pela setinha do botão:
-*"Create draft pull request"*). O CI roda igual, o botão de merge fica travado e ninguém é chamado
-para revisar. Quando ficar verde, **"Ready for review"**.
+Para descubrir si CI falla antes de pedir revisión, abre el PR en **draft** (mediante la flecha del
+botón *"Create draft pull request"*). CI se ejecuta igual, el botón de merge queda bloqueado y nadie
+recibe una solicitud de revisión. Cuando esté en verde, **"Ready for review"**.
 
-A branch que você testou é a mesma que vai ser mergeada — não existe "testei numa, subo outra" — e
-cada pessoa tem a sua, sem disputar. Por isso a antiga branch `testing` saiu: nela, quem empurrava por
-último sobrescrevia o anterior, e o verde que aparecia podia ser de outra pessoa.
+La rama que probaste es la misma que se integrará: no existe «probé en una, subo otra». Cada persona
+tiene la suya, sin competir. Por eso se retiró la antigua rama `testing`: allí, quien hacía push al
+final sobrescribía lo anterior, y el resultado verde podía pertenecer a otra persona.
 
-> **O CI roda só pelo evento `pull_request`.** É o que se quer: o GitHub testa o **resultado do
-> merge** com a `main`, não a sua branch sozinha. Ter também `push` na `main` faria o CI rodar duas
-> vezes sobre o mesmo código. Ver o comentário no topo do `ci.yml`.
+> **CI se ejecuta solo por el evento `pull_request`.** Es lo deseado: GitHub prueba el **resultado
+> del merge** con `main`, no tu rama por sí sola. Tener también `push` en `main` haría que CI se
+> ejecutara dos veces sobre el mismo código. Véase el comentario al inicio de `ci.yml`.
 
-### Transição do fluxo antigo: aposentar `develop` e `testing`
+### Transición del flujo antiguo: retirar `develop` y `testing`
 
-Até a SPEC-RM-05 o fluxo era `main` + `develop`, com PR para a `develop` e depois `develop → main`.
-Com o trunk-based, a `develop` e a `testing` **deixam de existir**: nenhuma branch sai delas, nenhum
-PR vai para elas, e o CI deixa de escutá-las.
+Hasta la SPEC-RM-05 el flujo era `main` + `develop`, con PR hacia `develop` y después
+`develop → main`. Con trunk-based, `develop` y `testing` **dejan de existir**: ninguna rama sale
+de ellas, ningún PR apunta a ellas y CI deja de escucharlas.
 
-**Situação em 2026-11-12** (pelas referências locais): a `develop` não tem nenhum commit fora da
-`main`, ou seja, o passo 1 está feito. A `develop` e a `testing` **ainda existem** no GitHub, e a
-`develop` ainda está no gatilho do `ci.yml`: faltam os passos 2 a 6.
+**Situación en 2026-11-12** (según las referencias locales): `develop` no tiene ningún commit fuera
+de `main`, es decir, el paso 1 está hecho. `develop` y `testing` **todavía existen** en GitHub y
+`develop` sigue en el disparador de `ci.yml`: faltan los pasos 2 a 6.
 
-A virada é feita **por um dono da plataforma**, num dia avisado ao time, nesta ordem. Cada passo tem
-a conferência do que deve aparecer.
+El cambio lo realiza **un responsable de la plataforma**, en un día anunciado al equipo, en este
+orden. Cada paso incluye lo que debe comprobarse.
 
-1. **A `develop` não tem nada fora da `main`.**
+1. **`develop` no tiene nada fuera de `main`.**
 
    ```bash
    git fetch origin
-   git rev-list --count origin/main..origin/develop     # tem que dar 0
-   git rev-list --count origin/main..origin/testing     # se der mais que 0, decida antes o que fazer com isso
+   git rev-list --count origin/main..origin/develop     # debe dar 0
+   git rev-list --count origin/main..origin/testing     # si da más de 0, decide antes qué hacer
    ```
 
-2. **Nenhum PR aberto aponta para `develop` ou `testing`.** Os que existirem trocam de base para a
-   `main` (o diff pode crescer; confira).
+2. **Ningún PR abierto apunta a `develop` o `testing`.** Los que existan cambian su base a `main`
+   (el diff puede crecer; compruébalo).
 
    ```bash
    gh pr list --base develop
    gh pr list --base testing
-   gh pr edit <numero> --base main                      # para cada um
+   gh pr edit <numero> --base main                      # para cada uno
    ```
 
-3. **Rulesets aplicados e `main` como branch padrão.**
+3. **Rulesets aplicados y `main` como rama predeterminada.**
 
    ```bash
-   scripts/setup-rulesets.sh                            # mostra o que faria
+   scripts/setup-rulesets.sh                            # muestra lo que haría
    scripts/setup-rulesets.sh --apply
-   gh repo view --json defaultBranchRef --jq .defaultBranchRef.name   # tem que dar main
+   gh repo view --json defaultBranchRef --jq .defaultBranchRef.name   # debe dar main
    ```
 
-4. **Arquivar e apagar.** O arquivo guarda o histórico com nome que ninguém confunde com branch de
-   trabalho:
+4. **Archivar y eliminar.** El archivo conserva el historial con un nombre que nadie confunde con
+   una rama de trabajo:
 
    ```bash
    DATA=$(date +%Y-%m-%d)
@@ -121,150 +121,156 @@ a conferência do que deve aparecer.
    git push origin --delete develop testing
    ```
 
-5. **Tirar a `develop` do CI**, num PR `ci: tira a develop do gatilho do CI`, que muda **uma** linha
-   do `.github/workflows/ci.yml`:
+5. **Retirar `develop` de CI**, en un PR `ci: tira a develop do gatilho do CI`, que cambia **una**
+   línea de `.github/workflows/ci.yml`:
 
    ```yaml
    pull_request:
      branches: [main]
    ```
 
-   O comentário logo acima, sobre a transição, sai junto.
+   El comentario sobre la transición que está justo encima se elimina también.
 
-6. **Avisar o time** para limpar as cópias locais:
+6. **Avisar al equipo** para limpiar las copias locales:
 
    ```bash
    git fetch --prune
-   git branch -D develop testing                        # se existirem na máquina
+   git branch -D develop testing                        # si existen en la máquina
    ```
 
-   E conferir: `git branch -r` não pode mostrar mais `origin/develop` nem `origin/testing`.
+   Y comprobar: `git branch -r` no debe mostrar ya `origin/develop` ni `origin/testing`.
 
-Depois da virada, a [nota da KB](kb/de-onde-sai-a-branch.md) e este documento perdem as menções à
-transição, num PR `docs`.
+Después del cambio, la [nota de la KB](kb/de-onde-sai-a-branch.md) y este documento pierden las
+menciones a la transición en un PR `docs`.
 
-### Onde o CI roda depois da virada
+### Dónde se ejecuta CI después del cambio
 
-| Evento | Workflow | O que roda |
+| Evento | Workflow | Qué se ejecuta |
 |---|---|---|
-| PR para a `main` (inclusive **draft**), a cada push na branch do PR | `ci.yml` | todos os jobs, agregados no `CI OK`, sobre o **resultado do merge** com a `main` |
-| Botão *Run workflow* na aba Actions (`workflow_dispatch`) | `ci.yml` | o mesmo CI, sobre a branch escolhida, sem PR |
-| Merge na `main` que muda `.releases/*.json` | `release.yml` | promove o artefato que o CI do PR construiu (não reconstrói), confere os hashes e cria a tag e o GitHub Release |
-| Push numa branch de trabalho **sem PR** | nenhum | nada roda: abra o PR em draft |
+| PR a `main` (incluido **draft**), en cada push a la rama del PR | `ci.yml` | todos los jobs, agregados en `CI OK`, sobre el **resultado del merge** con `main` |
+| Botón *Run workflow* en la pestaña Actions (`workflow_dispatch`) | `ci.yml` | el mismo CI, sobre la rama elegida, sin PR |
+| Merge en `main` que cambia `.releases/*.json` | `release.yml` | promueve el artefacto que construyó CI del PR (no reconstruye), comprueba los hashes y crea la etiqueta y el GitHub Release |
+| Push a una rama de trabajo **sin PR** | ninguno | no se ejecuta nada: abre el PR en draft |
 
-Não existe CI em `push` na `main`, de propósito: o commit que entra nela já foi testado no PR, como
-resultado do merge. E não existe mais uma branch de integração intermediária: **o draft PR é o lugar
-de "ver se o CI passa"**.
+No existe CI en `push` a `main`, deliberadamente: el commit que entra en ella ya se probó en el PR
+como resultado del merge. Y ya no existe una rama de integración intermedia: **el draft PR es el lugar
+para «ver si pasa CI»**.
 
-## Checklist para repositório novo
+## Lista de comprobación para un repositorio nuevo
 
-1. Crie o repositório no GitHub com a `main` como branch padrão.
-2. Rode `scripts/setup-rulesets.sh` (exige [GitHub CLI](https://cli.github.com/) instalada e
-   autenticada com conta admin — `gh auth login`). Sem argumento, ele só **mostra** o que faria. Com
-   `--apply`, ele:
-   - deixa o repositório só com squash merge e apaga a branch depois do merge;
-   - cria o ruleset **`main`**: exige PR e o check `CI OK`, revisão de CODEOWNERS, descarta aprovação
-     quando entra push novo, exige aprovação do último push, só squash, histórico linear, sem
-     force-push e sem deleção;
-   - cria o ruleset **`tags-de-release`** (`*@*`): só o GitHub Actions cria, move ou apaga essas tags.
+1. Crea el repositorio en GitHub con `main` como rama predeterminada.
+2. Ejecuta `scripts/setup-rulesets.sh` (requiere [GitHub CLI](https://cli.github.com/) instalada y
+   autenticada con una cuenta de administrador: `gh auth login`). Sin argumentos solo **muestra**
+   lo que haría. Con `--apply`:
+   - deja el repositorio solo con squash merge y elimina la rama después del merge;
+   - crea el ruleset **`main`**: exige PR y el check `CI OK`, revisión de CODEOWNERS, descarta la
+     aprobación cuando entra un push nuevo, exige aprobación del último push, solo squash, historial
+     lineal, sin force-push ni eliminación;
+   - crea el ruleset **`tags-de-release`** (`*@*`): solo GitHub Actions crea, mueve o elimina estas etiquetas.
 
-   É seguro rodar de novo: cada ruleset é procurado pelo nome e atualizado se já existir.
-3. Configure os donos em [`.github/CODEOWNERS`](../.github/CODEOWNERS) — ver
-   [Revisão de PR — CODEOWNERS](#revisão-de-pr--codeowners) abaixo.
-4. Abra um PR de teste para a `main` e confira: o `CI OK` aparece como obrigatório e a revisão dos
-   donos é pedida sozinha.
+   Es seguro volver a ejecutarlo: cada ruleset se busca por nombre y se actualiza si ya existe.
+3. Configura los responsables en [`.github/CODEOWNERS`](../.github/CODEOWNERS); véase
+   [Revisión de PR — CODEOWNERS](#revisión-de-pr--codeowners) abajo.
+4. Abre un PR de prueba a `main` y comprueba que `CI OK` aparece como obligatorio y que la revisión
+   de los responsables se solicita automáticamente.
 
-> Diferente da proteção clássica, o ruleset aceita o nome do check antes de ele existir. Não é preciso
-> esperar o primeiro PR rodar para marcar o `CI OK`.
+> A diferencia de la protección clásica, el ruleset acepta el nombre del check antes de que exista.
+> No es necesario esperar a que se ejecute el primer PR para marcar `CI OK`.
 
-## O check agregado e as duas armadilhas
+## La comprobación agregada y las dos trampas
 
-O `ci.yml` tem nove jobs, mas o ruleset exige **um** nome: `CI OK` (job `ci-ok`). Ele existe para ser
-o único check obrigatório — em vez de nove caixas para marcar à mão, e nove chances de esquecer uma.
+`ci.yml` tiene nueve jobs, pero el ruleset exige **un** nombre: `CI OK` (job `ci-ok`). Existe para
+ser la única comprobación obligatoria: en vez de nueve casillas que marcar a mano y nueve
+posibilidades de olvidar una.
 
-> O id do job é `ci-ok`; o nome de exibição, que é o que o GitHub usa como contexto do check, continua
-> `CI OK`. Mudar o nome de exibição exige mudar o ruleset no mesmo dia, senão nenhum PR mergeia.
+> El id del job es `ci-ok`; el nombre visible, que es lo que GitHub usa como contexto del check,
+> sigue siendo `CI OK`. Cambiar el nombre visible exige cambiar el ruleset el mismo día; de lo
+> contrario, ningún PR se integra.
 
-As duas armadilhas abaixo têm a mesma cara: o gate **parece** que protege e não protege. As duas já
-estão resolvidas no `ci.yml`; estão escritas aqui para não voltarem.
+Las dos trampas siguientes tienen la misma apariencia: el gate **parece** que protege, pero no protege.
+Ambas ya están resueltas en `ci.yml`; están escritas aquí para que no vuelvan.
 
-### 1. Job que falha deixa o agregado *skipped*, não *failed*
+### 1. Un job que falla deja el agregado en *skipped*, no en *failed*
 
-Com `needs:` puro, um job que falha faz o dependente ser **pulado** — e check obrigatório que aparece
-como *skipped* **não bloqueia a merge**. Resolvido com `if: always()` mais checagem explícita de
-`result` de cada job.
+Con `needs:` solo, un job que falla hace que el dependiente sea **omitido**, y una comprobación
+obligatoria que aparece como *skipped* **no bloquea el merge**. Resuelto con `if: always()` y una
+comprobación explícita de `result` de cada job.
 
-### 2. Job de gate fora do `needs` é invisível para o agregado
+### 2. Un job de gate fuera de `needs` es invisible para el agregado
 
-Medido em **2026-08-24**, com o antigo job `enforce-pr-source` (que reprovava PR para `main` vindo de
-fora da `develop`): ele **não estava** no `needs` do `CI OK`. Consequência real:
+Medido el **2026-08-24**, con el antiguo job `enforce-pr-source` (que rechazaba los PR a `main`
+procedentes de fuera de `develop`): **no estaba** en el `needs` de `CI OK`. Consecuencia real:
 
 | PR de `feature/x` → `main` | Resultado |
 | --- | --- |
-| `PR para main so a partir de develop` | vermelho |
+| `PR para main so a partir de develop` | rojo |
 | `CI OK` | **verde** |
 
-Exigindo só o `CI OK`, a merge passava com o gate gritando. O job era enfeite.
+Al exigir solo `CI OK`, el merge pasaba pese a que el gate gritaba. El job era un adorno.
 
-O remendo — marcar os **dois** checks na tela do GitHub — foi descartado: ele depende de alguém
-lembrar de clicar numa caixa toda vez que nasce um gate novo, e ninguém lembra. A ligação passou para
-o código, dentro do próprio `ci.yml`.
+El parche — marcar **ambas** comprobaciones en la pantalla de GitHub — se descartó: depende de que
+alguien recuerde marcar una casilla cada vez que nace un gate nuevo, y nadie lo recuerda. La conexión
+pasó al código, dentro de `ci.yml`.
 
-**Ao adicionar um job novo ao `ci.yml`:** ponha o nome dele no `needs` do `ci-ok` **e** na lista do
-`for`. Job fora dessa lista não reprova nada. O teste é direto: quebre o job de propósito num PR em
-draft e confirme que o `CI OK` fica vermelho.
+**Al añadir un job nuevo a `ci.yml`:** pon su nombre en `needs` de `ci-ok` **y** en la lista del
+`for`. Un job fuera de esa lista no hace fallar nada. La prueba es directa: rompe el job a propósito
+en un PR en draft y confirma que `CI OK` queda en rojo.
 
-## Revisão de PR — CODEOWNERS
+## Revisión de PR — CODEOWNERS
 
-Quem precisa aprovar o quê está em [`.github/CODEOWNERS`](../.github/CODEOWNERS). Hoje são **três
-donos de tudo**: `@moura-erm`, `@samuel-matos-erm` e `@Yuri-Stavel`. Com o ruleset pedindo uma
-aprovação de CODEOWNERS, **uma** aprovação de **qualquer um dos três** libera o merge. Desde a
-SPEC-RM-06 o arquivo é **gerado** a partir do `owners` de cada `unit.yaml` e do `tooling/repo.yaml`
-(`uv run dev gen`); não edite à mão.
+Quién debe aprobar cada cosa está en [`.github/CODEOWNERS`](../.github/CODEOWNERS). Hoy hay **tres
+responsables de todo**: `@moura-erm`, `@samuel-matos-erm` y `@Yuri-Stavel`. Con el ruleset pidiendo
+una aprobación de CODEOWNERS, **una** aprobación de **cualquiera de los tres** permite el merge.
+Desde la SPEC-RM-06 el archivo se **genera** a partir de `owners` de cada `unit.yaml` y de
+`tooling/repo.yaml` (`uv run dev gen`); no lo edites a mano.
 
-### Duas armadilhas que falham em silêncio
+### Dos trampas que fallan en silencio
 
-**1. Code owner sem permissão de escrita é ignorado sem aviso.** O GitHub não pede a revisão dele, e o
-PR parece não ter dono nenhum.
+**1. Un code owner sin permiso de escritura se ignora sin aviso.** GitHub no solicita su revisión y
+el PR parece no tener responsable.
 
-> **Neste repositório não há o que configurar, e não adianta procurar.** `moura-erm` é uma conta
-> **pessoal** (`"type": "User"` na API do GitHub), e repositório de conta pessoal tem só dois níveis —
-> dono e colaborador — com **todo colaborador já tendo push**. Por isso a tela
-> *Settings → Collaborators and teams* não mostra menu de nível aqui: não existe escolha a fazer.
+> **En este repositorio no hay nada que configurar y no sirve de nada buscar.** `moura-erm` es una
+> cuenta **personal** (`"type": "User"` en la API de GitHub), y un repositorio de cuenta personal
+> tiene solo dos niveles — propietario y colaborador — con **todo colaborador teniendo ya push**.
+> Por eso la pantalla *Settings → Collaborators and teams* no muestra un menú de nivel aquí: no
+> existe ninguna elección que hacer.
 >
-> A conferência volta a valer se o repositório migrar para uma **organização**: lá existem
-> Read/Triage/Write/Maintain/Admin, e quem ficar em *Read* some do CODEOWNERS em silêncio.
+> La comprobación vuelve a ser válida si el repositorio migra a una **organización**: allí existen
+> Read/Triage/Write/Maintain/Admin y quien quede en *Read* desaparece de CODEOWNERS en silencio.
 
-O teste que vale nos dois casos: abra um PR e veja se o GitHub pede a revisão dos donos sozinho. Nome
-de usuário errado no arquivo falha do mesmo jeito, e também falha calado.
+La prueba que vale en ambos casos: abre un PR y comprueba si GitHub solicita automáticamente la
+revisión de los responsables. Un nombre de usuario incorrecto en el archivo falla igual y también en silencio.
 
-**2. O autor de um PR nunca pode aprovar o próprio PR.** É regra de plataforma do GitHub — não existe
-configuração que contorne. Com três donos isso deixou de travar: quem abre o PR é coberto pelos
-outros dois. O ruleset soma uma regra parecida: **quem empurrou por último** também não aprova (*require
-last push approval*), para ninguém aprovar o PR de um colega e depois empurrar código seu por cima.
+**2. El autor de un PR nunca puede aprobar su propio PR.** Es una regla de plataforma de GitHub; no
+existe una configuración que la eluda. Con tres responsables dejó de bloquear: quien abre el PR
+queda cubierto por los otros dos. El ruleset añade una regla parecida: **quien hizo push al final**
+tampoco aprueba (*require last push approval*), para que nadie apruebe el PR de un compañero y
+después haga push de código propio encima.
 
-### Deleção, force-push e bypass
+### Eliminación, force-push y bypass
 
-O ruleset da `main` bloqueia force-push e deleção, e nasce **sem ninguém na lista de bypass**. Isso
-fecha o que a proteção clássica deixava aberto: lá, o administrador podia furar todas as regras de uma
-vez, inclusive mergear com o CI vermelho.
+El ruleset de `main` bloquea force-push y eliminación, y nace **sin nadie en la lista de bypass**.
+Esto cierra lo que la protección clásica dejaba abierto: allí, el administrador podía saltarse todas
+las reglas a la vez, incluso integrar con CI en rojo.
 
-> **Se precisar de válvula de escape** (os outros dois donos indisponíveis numa urgência), adicione o
-> papel de administrador em *bypass actors* do ruleset, **com o modo "pull request only"**: o bypass
-> fica restrito à hora do merge e aparece no PR. Faça isso como decisão registrada, não como atalho.
+> **Si necesitas una válvula de escape** (los otros dos responsables no están disponibles en una
+> urgencia), añade el rol de administrador en *bypass actors* del ruleset, **con el modo "pull
+> request only"**: el bypass queda restringido al momento del merge y aparece en el PR. Hazlo como
+> decisión registrada, no como atajo.
 
-### Quando trocar de desenho
+### Cuándo cambiar de diseño
 
-Passe para **donos por área** (ex.: cada produto com quem mexe nele, `tooling/` e `.github/` com
-quem cuida do ferramental) quando o time passar de umas cinco pessoas abrindo PR, **ou** quando
-aparecer área com dono natural claro e o revisor de plantão virar carimbo. A SPEC-RM-06 já faz essa
-troca, gerando o CODEOWNERS a partir do dono de cada unidade.
+Pasa a **responsables por área** (p. ej., cada producto con quienes lo modifican, `tooling/` y
+`.github/` con quienes cuidan las herramientas) cuando el equipo supere unas cinco personas abriendo
+PR, **o** cuando aparezca un área con un responsable natural claro y el revisor de turno se convierta
+en un mero trámite. La SPEC-RM-06 ya permite este cambio, generando CODEOWNERS a partir del
+responsable de cada unidad.
 
-O custo de dividir é fila: o PR passa a esperar a pessoa certa, não qualquer uma.
+El costo de dividir es la cola: el PR pasa a esperar a la persona correcta, no a cualquiera.
 
-## Por que gate no servidor e não só por convenção
+## Por qué un gate en el servidor y no solo por convención
 
-Convenção verbal falha silenciosamente. O ruleset faz o GitHub recusar push direto, merge sem `CI OK`
-e merge sem revisão de dono, sem depender de alguém lembrar da regra. Se a decisão evoluir, registre-a
-como ADR em [kb/decisoes/](kb/decisoes/README.md), usando
+La convención verbal falla en silencio. El ruleset hace que GitHub rechace el push directo, el merge
+sin `CI OK` y el merge sin revisión de un responsable, sin depender de que alguien recuerde la regla.
+Si la decisión evoluciona, regístrala como ADR en [kb/decisoes/](kb/decisoes/README.md), usando
 [kb/templates/decisao-padrao.md](kb/templates/decisao-padrao.md).
