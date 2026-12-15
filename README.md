@@ -1,6 +1,3 @@
-> **Traducción en curso:** esta rama todavía no está completamente traducida al español.
-> Los documentos `CONTRIBUTING.md` y `docs/onboarding/arquitetura-monorepo.md` siguen pendientes.
-
 <p align="center">
   <img src="libs/web/erm-design-system/public/brand/hero/erm_brazil_001.jpg" alt="ERM Brasil" width="100%"/>
 </p>

@@ -1,104 +1,104 @@
-# Aula de onboarding: a arquitetura do monorepo `Br-automation`
+# Clase de incorporación: la arquitectura del monorepositorio `Br-automation`
 
-**Para quem é:** quem vai trabalhar no repositório, revisar PR ou explicar a arquitetura para outras
-pessoas (time, liderança, cliente interno). Não pressupõe que você conheça o código antigo.
+**Para quién es:** quienes trabajarán en el repositorio, revisarán PR o explicarán la arquitectura a
+otras personas (equipo, dirección, cliente interno). No presupone que conozcas el código antiguo.
 
-**Estado descrito:** o código depois das ondas 1 a 7 da refatoração (SPEC-RM-10 a RM-60), em
-2026-11. O que ainda é plano está marcado como **plano**. Os pacotes antigos `packages/davbr*`
-saíram na SPEC-RM-60.
+**Estado descrito:** el código después de las oleadas 1 a 7 de la refactorización (SPEC-RM-10 a
+RM-60), en 2026-11. Lo que todavía es un plan está marcado como **plan**. Los paquetes antiguos
+`packages/davbr*` se retiraron en la SPEC-RM-60.
 
-**Como ler:** as seções 1 a 6 são a aula (o porquê e o como). As seções 7 a 9 são o mapa do código
-de hoje. As seções 10 e 11 são o manual de contribuição. As seções 12 a 14 são o material para
-defender a arquitetura: como escala, os riscos e as perguntas difíceis com resposta.
+**Cómo leer:** las secciones 1 a 6 son la clase (el porqué y el cómo). Las secciones 7 a 9 son el
+mapa del código actual. Las secciones 10 y 11 son el manual de contribución. Las secciones 12 a 14
+son material para defender la arquitectura: cómo escala, los riesgos y las preguntas difíciles con respuesta.
 
-> A referência curta é o [`docs/ARQUITETURA.md`](../ARQUITETURA.md), reescrito na SPEC-RM-60 a
-> partir desta aula. Onde os dois divergirem, vale esta aula e as ADRs 008 a 018.
-
----
-
-## Sumário
-
-1. [O problema que a arquitetura resolve](#1-o-problema-que-a-arquitetura-resolve)
-2. [A arquitetura em uma página](#2-a-arquitetura-em-uma-página)
-3. [Os conceitos, um por um](#3-os-conceitos-um-por-um)
-4. [A regra entre unidades (D1)](#4-a-regra-entre-unidades-d1)
-5. [A regra dentro de uma unidade: camadas e etapas](#5-a-regra-dentro-de-uma-unidade-camadas-e-etapas)
-6. [Quem fiscaliza as regras](#6-quem-fiscaliza-as-regras)
-7. [Tour pelas unidades de hoje](#7-tour-pelas-unidades-de-hoje)
-8. [Uma rodada do job, atravessando o código](#8-uma-rodada-do-job-atravessando-o-código)
-9. [Exceções registradas e desvios conscientes](#9-exceções-registradas-e-desvios-conscientes)
-10. [Como contribuir sem quebrar a arquitetura](#10-como-contribuir-sem-quebrar-a-arquitetura)
-11. [Versão, build, release e deploy](#11-versão-build-release-e-deploy)
-12. [Como a arquitetura escala](#12-como-a-arquitetura-escala)
-13. [Riscos, custos e o que fazer com eles](#13-riscos-custos-e-o-que-fazer-com-eles)
-14. [Perguntas difíceis, com resposta](#14-perguntas-difíceis-com-resposta)
-15. [Glossário e onde ler mais](#15-glossário-e-onde-ler-mais)
+> La referencia breve es [`docs/ARQUITETURA.md`](../ARQUITETURA.md), reescrita en la SPEC-RM-60 a
+> partir de esta clase. Si ambas difieren, prevalecen esta clase y las ADR 008 a 018.
 
 ---
 
-## 1. O problema que a arquitetura resolve
+## Índice
 
-### 1.1 O que existe em produção
+1. [El problema que resuelve la arquitectura](#1-el-problema-que-resuelve-la-arquitectura)
+2. [La arquitectura en una página](#2-la-arquitectura-en-una-página)
+3. [Los conceptos, uno por uno](#3-los-conceptos-uno-por-uno)
+4. [La regla entre unidades (D1)](#4-la-regla-entre-unidades-d1)
+5. [La regla dentro de una unidad: capas y etapas](#5-la-regla-dentro-de-una-unidad-capas-y-etapas)
+6. [Quién supervisa las reglas](#6-quién-supervisa-las-reglas)
+7. [Recorrido por las unidades actuales](#7-recorrido-por-las-unidades-actuales)
+8. [Una ejecución del job a través del código](#8-una-ejecución-del-job-a-través-del-código)
+9. [Excepciones registradas y desviaciones conscientes](#9-excepciones-registradas-y-desviaciones-conscientes)
+10. [Cómo contribuir sin romper la arquitectura](#10-cómo-contribuir-sin-romper-la-arquitectura)
+11. [Versión, build, release y despliegue](#11-versión-build-release-y-despliegue)
+12. [Cómo escala la arquitectura](#12-cómo-escala-la-arquitectura)
+13. [Riesgos, costos y qué hacer con ellos](#13-riesgos-costos-y-qué-hacer-con-ellos)
+14. [Preguntas difíciles, con respuesta](#14-preguntas-difíciles-con-respuesta)
+15. [Glosario y dónde leer más](#15-glosario-y-dónde-leer-más)
 
-Um sistema: o **job de sincronização de campo** (`field-sync-job`). Ele roda agendado num notebook
-do Microsoft Fabric e faz isto:
+---
 
-1. equipes de campo preenchem formulários no **Survey123** (ArcGIS);
-2. cada resposta vira um registro numa **layer** (tabela do ArcGIS), e perguntas repetidas viram
-   **repeats** (tabelas filhas);
-3. um **workflow** (JSON) diz qual survey observar e que saídas gerar: PDF, Excel, CSV de volta no
-   Survey123, e-mail;
-4. a cada rodada o job descobre o que mudou desde a última vez (**checkpoint**), gera as saídas,
-   grava no OneLake, registra cada arquivo entregue e só então avança o checkpoint.
+## 1. El problema que resuelve la arquitectura
 
-### 1.2 O que estava errado com a estrutura antiga
+### 1.1 Lo que existe en producción
 
-O mesmo comportamento estava espalhado em **9 pacotes** (`davbrcore`, `davbrgis`, `davbrarcgis`,
+Un sistema: el **job de sincronización de campo** (`field-sync-job`). Se ejecuta programado en un
+notebook de Microsoft Fabric y hace lo siguiente:
+
+1. los equipos de campo rellenan formularios en **Survey123** (ArcGIS);
+2. cada respuesta se convierte en un registro en una **layer** (tabla de ArcGIS), y las preguntas
+   repetidas se convierten en **repeats** (tablas hijas);
+3. un **workflow** (JSON) indica qué survey observar y qué salidas generar: PDF, Excel, CSV de
+   vuelta en Survey123, correo;
+4. en cada ejecución el job descubre qué cambió desde la última vez (**checkpoint**), genera las
+   salidas, las guarda en OneLake, registra cada archivo entregado y solo entonces avanza el checkpoint.
+
+### 1.2 Qué estaba mal en la estructura antigua
+
+El mismo comportamiento estaba repartido en **9 paquetes** (`davbrcore`, `davbrgis`, `davbrarcgis`,
 `davbrfabric`, `davbrpersistence`, `davbrdocuments`, `davbrnotifications`, `davbrautomation_core`,
-`davbrautomation_field`) e um app. O problema não era a quantidade, era a **mistura**:
+`davbrautomation_field`) y una app. El problema no era la cantidad, sino la **mezcla**:
 
-- motor genérico (lease, checkpoint, log) e regra de campo no mesmo pacote;
-- `davbrarcgis`, que é vocabulário do ArcGIS, importado por seis pacotes, inclusive o motor de PDF;
-- o motor de PDF esperando dados "no formato de survey" (só servia para o campo);
-- arquivos de 1800 a 1950 linhas em que duas pessoas não conseguiam trabalhar ao mesmo tempo;
-- configuração e dado de cliente versionados no repositório.
+- motor genérico (lease, checkpoint, log) y regla de campo en el mismo paquete;
+- `davbrarcgis`, que usa vocabulario de ArcGIS, importado por seis paquetes, incluido el motor de PDF;
+- el motor de PDF esperaba datos «en formato de survey» (solo servía para campo);
+- archivos de 1800 a 1950 líneas en los que dos personas no podían trabajar a la vez;
+- configuración y datos de clientes versionados en el repositorio.
 
-### 1.3 O objetivo
+### 1.3 El objetivo
 
-Receber **produtos novos** com o mínimo de refatoração. A fila conhecida: um pipeline Fabric de
-catálogo ESG, uma API web que gera PDF de avaliação ESG, sites com a identidade ERM e a
-`plataforma-automacao` (notificação in-app). Cada um precisa de partes do que o campo já tem
-(checkpoint, lease, PDF, e-mail, Fabric), mas **nenhum** precisa do vocabulário de campo.
+Recibir **productos nuevos** con el mínimo de refactorización. La cola conocida: un pipeline Fabric
+de catálogo ESG, una API web que genera PDF de evaluación ESG, sitios con la identidad ERM y la
+`plataforma-automacao` (notificación in-app). Cada uno necesita partes de lo que ya tiene campo
+(checkpoint, lease, PDF, correo, Fabric), pero **ninguno** necesita el vocabulario de campo.
 
-A pergunta que guia tudo: **"um produto novo consegue usar isto sem levar o campo junto?"**
+La pregunta que guía todo: **«¿puede un producto nuevo usar esto sin llevarse campo consigo?»**
 
 ---
 
-## 2. A arquitetura em uma página
+## 2. La arquitectura en una página
 
 ```text
 Br-automation/
-├── apps/<produto>/<app>/          o que SOBE sozinho: job, API, CLI, site (composition root)
+├── apps/<produto>/<app>/          lo que SE EJECUTA por sí solo: job, API, CLI, sitio (composition root)
 │   └── field-automation/field-sync-job/
-├── products/<produto>/            o que é de UM produto: regras e vocabulário dele
+├── products/<produto>/            lo que es de UN producto: sus reglas y vocabulario
 │   └── field-automation/
 ├── libs/
-│   ├── platform/                  infraestrutura de todo app: config, log, http, tempo
-│   ├── integrations/              cliente de UM sistema externo: arcgis, fabric, notifications
-│   ├── capabilities/              mecanismo técnico sem dono de negócio: pdf, excel/csv, templating
-│   ├── domains/                   regra de negócio GENÉRICA com estado: execução, checkpoint, artefato
-│   └── web/                       pacotes TypeScript: design system ERM
-├── tooling/                       a CLI `dev`, os templates do `dev new`, o schema do manifesto
-├── deploy/fabric/                 como um app chega ao Fabric (BOM, instalador, publicação)
-├── tests/                         testes do repositório inteiro (arquitetura, paridade, deploy)
-├── docs/                          ADRs, KB, planejamento, esta aula
-└── .releases/                     o BOM de cada release de app
+│   ├── platform/                  infraestructura de cada app: config, log, http, tiempo
+│   ├── integrations/              cliente de UN sistema externo: arcgis, fabric, notifications
+│   ├── capabilities/              mecanismo técnico sin responsable de negocio: pdf, excel/csv, templating
+│   ├── domains/                   regla de negocio GENÉRICA con estado: ejecución, checkpoint, artefacto
+│   └── web/                       paquetes TypeScript: design system ERM
+├── tooling/                       la CLI `dev`, las plantillas de `dev new`, el schema del manifiesto
+├── deploy/fabric/                 cómo llega una app a Fabric (BOM, instalador, publicación)
+├── tests/                         pruebas de todo el repositorio (arquitectura, paridad, despliegue)
+├── docs/                          ADR, KB, planificación, esta clase
+└── .releases/                     el BOM de cada release de app
 ```
 
 ```mermaid
 flowchart TD
-    APP["apps/field-automation/field-sync-job<br/>(lê ambiente, monta, executa)"]
-    PROD["products/field-automation<br/>(regras do campo)"]
+    APP["apps/field-automation/field-sync-job<br/>(lee entorno, construye, ejecuta)"]
+    PROD["products/field-automation<br/>(reglas de campo)"]
     DOM["libs/domains<br/>workflow-execution · incremental-processing · artifact-lifecycle"]
     CAP["libs/capabilities<br/>document-rendering · tabular-export · templating"]
     INT["libs/integrations<br/>arcgis · fabric · notifications"]
@@ -114,32 +114,32 @@ flowchart TD
     PROD --> INT
     PROD --> PLAT
     DOM --> CAP
-    DOM -. "só pela camada adapters" .-> INT
+    DOM -. "solo por la capa adapters" .-> INT
     DOM --> PLAT
     CAP --> PLAT
     INT --> PLAT
 ```
 
-As setas só descem. Quanto mais embaixo, mais genérico, mais estável e mais gente depende. Quanto
-mais em cima, mais específico e mais rápido muda.
+Las flechas solo descienden. Cuanto más abajo, más genérico, más estable y más personas dependen.
+Cuanto más arriba, más específico y más rápido cambia.
 
-Três ideias resumem o desenho:
+Tres ideas resumen el diseño:
 
-1. **Unidades com um papel só**, cada uma com manifesto (`unit.yaml`), dono e versão própria.
-2. **Dependência só para baixo**, fiscalizada por ferramenta, não por boa vontade.
-3. **Dentro de cada unidade, Ports & Adapters**: a regra não sabe se o dado vem de Spark, delta-rs,
-   SQLite ou memória.
+1. **Unidades con un solo papel**, cada una con manifiesto (`unit.yaml`), responsable y versión propia.
+2. **Dependencia solo hacia abajo**, supervisada por una herramienta, no por buena voluntad.
+3. **Dentro de cada unidad, Ports & Adapters**: la regla no sabe si los datos vienen de Spark,
+   delta-rs, SQLite o memoria.
 
 ---
 
-## 3. Os conceitos, um por um
+## 3. Los conceptos, uno por uno
 
-### 3.1 Unidade
+### 3.1 Unidad
 
-A **unidade** é o tijolo do monorepo: uma pasta com `unit.yaml`, um pacote (um wheel, em Python),
-testes próprios, README e versão própria. Hoje há 13: o app, o produto e onze libs.
+La **unidad** es el bloque del monorepositorio: una carpeta con `unit.yaml`, un paquete (un wheel,
+en Python), pruebas propias, README y versión propia. Hoy hay 13: la app, el producto y once librerías.
 
-O `unit.yaml` do produto, como exemplo:
+El `unit.yaml` del producto, como ejemplo:
 
 ```yaml
 id: field-automation
@@ -153,225 +153,227 @@ depends_on: ["workflow-execution", "incremental-processing", "artifact-lifecycle
 stages: ["sync_changes", "build_outputs", "commit_outputs"]
 ```
 
-| Campo | O que diz | Para que serve |
+| Campo | Qué indica | Para qué sirve |
 |---|---|---|
-| `id` | nome em kebab-case | aparece em `depends_on`, no `dev affected`, nas labels de issue |
-| `kind` | o papel (3.2) | decide de quem a unidade pode depender (seção 4) |
-| `product` | dono de negócio | obrigatório em `app` e `product`, proibido em `libs/` |
-| `lifecycle` | `production`, `pilot`, `prototype`, `deprecated` | app `production` não pode depender de `prototype` |
-| `owners` | quem aprova | gera o `CODEOWNERS` |
-| `depends_on` | dependências diretas | gera o `.importlinter` e o grafo de afetados |
-| `stages` | etapas de `application/` (só `domain` e `product`) | gera um contrato de camadas entre as etapas |
-| `pure_modules` | submódulos sem I/O (só `integration`) | o que `application/` e `ports/` de outros podem importar |
-| `runtime` | `fabric-job`, `fastapi-api`, `react-web`… (só `app`) | escolhe o template e o jeito de empacotar |
-| `data.tables_owned` | tabelas que a unidade grava | quem é dono de cada tabela |
+| `id` | nombre en kebab-case | aparece en `depends_on`, en `dev affected`, en las etiquetas de issue |
+| `kind` | el papel (3.2) | decide de quién puede depender la unidad (sección 4) |
+| `product` | responsable de negocio | obligatorio en `app` y `product`, prohibido en `libs/` |
+| `lifecycle` | `production`, `pilot`, `prototype`, `deprecated` | una app `production` no puede depender de `prototype` |
+| `owners` | quién aprueba | genera `CODEOWNERS` |
+| `depends_on` | dependencias directas | genera `.importlinter` y el grafo de afectados |
+| `stages` | etapas de `application/` (solo `domain` y `product`) | genera un contrato de capas entre las etapas |
+| `pure_modules` | submódulos sin I/O (solo `integration`) | lo que `application/` y `ports/` de otros pueden importar |
+| `runtime` | `fabric-job`, `fastapi-api`, `react-web`… (solo `app`) | elige la plantilla y la forma de empaquetar |
+| `data.tables_owned` | tablas que escribe la unidad | quién es responsable de cada tabla |
 
-Por que um manifesto **por unidade** e não um arquivo central (ADR 012): com vários produtos, um
-arquivo central vira conflito de merge e obriga o dono de um produto a editar o manifesto dos
-outros. Ao lado do código, cada dono edita só o seu. Os próprios `unit.yaml` têm a plataforma no
-CODEOWNERS: ninguém se coloca como dono e aprova o próprio PR.
+Por qué un manifiesto **por unidad** y no un archivo central (ADR 012): con varios productos, un
+archivo central produce conflictos de merge y obliga al responsable de un producto a editar el
+manifiesto de los demás. Junto al código, cada responsable edita solo el suyo. Los propios
+`unit.yaml` tienen a la plataforma en CODEOWNERS: nadie se declara responsable y aprueba su propio PR.
 
-### 3.2 Os tipos de unidade (`kind`)
+### 3.2 Los tipos de unidad (`kind`)
 
-Esta é a parte mais importante da aula. Cada tipo responde a uma pergunta diferente.
+Esta es la parte más importante de la clase. Cada tipo responde a una pregunta diferente.
 
-| Tipo | Pasta | Responde | Exemplos de hoje | Não entra |
+| Tipo | Carpeta | Responde | Ejemplos actuales | No entra |
 |---|---|---|---|---|
-| **platform** | `libs/platform` | "o que **todo** app precisa para existir?" | ler ambiente, `.env`, log, contexto de log, retentativa HTTP sem vazar credencial, TLS do sistema, `utc_now` | regra de negócio; cliente de sistema externo |
-| **integration** | `libs/integrations/<sistema>` | "como se fala com **este** sistema externo?" | `davbr_arcgis` (REST, token, modelos `PolledFeature`), `davbr_fabric` (Spark, OneLake, Key Vault), `davbr_notifications` (SES, Power Automate) | quando ou por que chamar; vocabulário de produto |
-| **capability** | `libs/capabilities/<mecanismo>` | "que **mecanismo** técnico serve a qualquer produto?" | PDF a partir de layout JSON, Excel/CSV em bytes, tokens `{campo}` em texto | dado de negócio; tabela; onde gravar |
-| **domain** | `libs/domains/<conceito>` | "que **garantia de negócio** genérica, com estado, vale para vários produtos?" | lease com fencing (não rodar duas vezes), checkpoint com CAS (não perder nem repetir mudança), rastreio de arquivo entregue | vocabulário de um produto (survey, layer, COC) |
-| **product** | `products/<produto>` | "o que é **só deste** produto?" | o que é um workflow de campo, como achar o registro raiz de um repeat, quando mandar e-mail | código que outro produto usaria |
-| **app** | `apps/<produto>/<app>` | "o que **sobe** e como é montado?" | ler o ambiente, escolher Spark ou delta-rs, montar adapters, CLI, notebooks | regra de negócio |
-| **web** | `libs/web` | pacotes TypeScript compartilhados | `@davbr/erm-design-system` | telas de produto |
+| **platform** | `libs/platform` | «¿qué necesita **cada** app para existir?» | leer el entorno, `.env`, log, contexto de log, reintento HTTP sin filtrar credenciales, TLS del sistema, `utc_now` | regla de negocio; cliente de sistema externo |
+| **integration** | `libs/integrations/<sistema>` | «¿cómo se habla con **este** sistema externo?» | `davbr_arcgis` (REST, token, modelos `PolledFeature`), `davbr_fabric` (Spark, OneLake, Key Vault), `davbr_notifications` (SES, Power Automate) | cuándo o por qué llamar; vocabulario de producto |
+| **capability** | `libs/capabilities/<mecanismo>` | «¿qué **mecanismo** técnico sirve a cualquier producto?» | PDF a partir de un diseño JSON, Excel/CSV en bytes, tokens `{campo}` en texto | datos de negocio; tabla; dónde guardar |
+| **domain** | `libs/domains/<conceito>` | «¿qué **garantía de negocio** genérica, con estado, vale para varios productos?» | lease con fencing (no ejecutar dos veces), checkpoint con CAS (no perder ni repetir cambios), rastreo de archivo entregado | vocabulario de un producto (survey, layer, COC) |
+| **product** | `products/<produto>` | «¿qué pertenece **solo a este** producto?» | qué es un workflow de campo, cómo encontrar el registro raíz de un repeat, cuándo enviar correo | código que otro producto usaría |
+| **app** | `apps/<produto>/<app>` | «¿qué **se ejecuta** y cómo se construye?» | leer el entorno, elegir Spark o delta-rs, construir adapters, CLI, notebooks | regla de negocio |
+| **web** | `libs/web` | paquetes TypeScript compartidos | `@davbr/erm-design-system` | pantallas de producto |
 
-**Atenção a uma palavra com dois sentidos: "domínio".**
+**Atención a una palabra con dos sentidos: «dominio».**
 
-- `libs/domains/` é um **tipo de unidade**: regra de negócio **genérica** (execução de workflow,
-  checkpoint, artefato).
-- `domain/` é uma **camada dentro** de qualquer unidade em camadas: as entidades e regras puras
-  **daquela** unidade. O produto de campo tem `domain/` (o `ChangeSet`, o `SurveyMappingConfig`);
-  o `davbr_workflow_execution` também tem `domain/` (a `WorkflowLease`, o `WorkflowDescriptor`).
+- `libs/domains/` es un **tipo de unidad**: regla de negocio **genérica** (ejecución de workflow,
+  checkpoint, artefacto).
+- `domain/` es una **capa dentro** de cualquier unidad con capas: las entidades y reglas puras de
+  **esa** unidad. El producto de campo tiene `domain/` (`ChangeSet`, `SurveyMappingConfig`);
+  `davbr_workflow_execution` también tiene `domain/` (`WorkflowLease`, `WorkflowDescriptor`).
 
-Quando alguém perguntar "isso é domínio?", devolva: "domínio-unidade (genérico, em `libs/domains`) ou
-domínio-camada (puro, dentro da unidade)?".
+Cuando alguien pregunte «¿esto es dominio?», responde: «¿dominio-unidad (genérico, en
+`libs/domains`) o dominio-capa (puro, dentro de la unidad)?».
 
-#### Como diferenciar `capability` de `domain`
+#### Cómo diferenciar `capability` de `domain`
 
-As duas são genéricas. A diferença é **estado e invariante de negócio**:
+Ambas son genéricas. La diferencia es el **estado y la invariante de negocio**:
 
-- o motor de PDF recebe um layout e dados e devolve bytes. Não guarda nada, não tem tabela, não tem
-  regra do tipo "nunca deixe acontecer X". É **capability**;
-- o checkpoint guarda até onde um fluxo já foi, tem tabela própria e garante "não avance para trás,
-  não grave por cima de quem gravou antes de você" (CAS com versão). É **domain**.
+- el motor de PDF recibe un diseño y datos y devuelve bytes. No guarda nada, no tiene tabla ni una
+  regla del tipo «nunca permitas que ocurra X». Es **capability**;
+- el checkpoint guarda hasta dónde llegó un flujo, tiene tabla propia y garantiza «no retrocedas,
+  no sobrescribas a quien escribió antes que tú» (CAS con versión). Es **domain**.
 
-#### Como diferenciar `integration` de `capability`
+#### Cómo diferenciar `integration` de `capability`
 
-- **integration** fala com **um sistema externo específico** e carrega o vocabulário dele (layer,
-  `objectid`, `FeatureServer`). Trocar o ArcGIS por outro sistema é trocar a integração;
-- **capability** é um mecanismo que não depende de sistema externo nenhum (gerar PDF é igual em
-  qualquer lugar).
+- **integration** habla con **un sistema externo específico** y contiene su vocabulario (layer,
+  `objectid`, `FeatureServer`). Sustituir ArcGIS por otro sistema es cambiar la integración;
+- **capability** es un mecanismo que no depende de ningún sistema externo (generar PDF es igual en
+  cualquier lugar).
 
-### 3.3 App e composition root
+### 3.3 App y composition root
 
-O **app** é o único lugar que sabe "estou no Fabric, uso delta-rs, mando e-mail pela AWS". Ele:
+La **app** es el único lugar que sabe «estoy en Fabric, uso delta-rs, envío correo por AWS». La app:
 
-1. **lê o ambiente**: só em `settings.py` (há gate para isso);
-2. **monta as peças concretas** (o *composition root*): em `wiring/`, uma fábrica por assunto;
-3. **oferece pontos de entrada**: CLI, notebook, handler HTTP.
+1. **lee el entorno**: solo en `settings.py` (hay un gate para ello);
+2. **construye las piezas concretas** (el *composition root*): en `wiring/`, una fábrica por tema;
+3. **ofrece puntos de entrada**: CLI, notebook, handler HTTP.
 
-O resto do sistema recebe as peças prontas por construtor (**injeção de dependência**). Por isso o
-produto e as libs rodam nos testes com fakes em memória, sem Fabric e sem ArcGIS.
+El resto del sistema recibe las piezas preparadas por constructor (**inyección de dependencias**).
+Por eso el producto y las librerías se ejecutan en pruebas con fakes en memoria, sin Fabric ni ArcGIS.
 
-A regra prática: **se um arquivo do app passa de 300 linhas, provavelmente tem regra de negócio
-nele**, e ela pertence ao produto. Hoje nenhum arquivo do app passa de 300 linhas.
+La regla práctica: **si un archivo de la app supera las 300 líneas, probablemente tiene una regla
+de negocio dentro**, y esta pertenece al producto. Hoy ningún archivo de la app supera las 300 líneas.
 
-### 3.4 Porta (port) e adaptador (adapter)
+### 3.4 Puerto (port) y adaptador (adapter)
 
-- **Porta** é uma interface (`typing.Protocol`) que diz **o que** a unidade precisa do mundo de
-  fora: `PollingPort` ("me diga o que mudou nesta layer"), `UpdateCheckpointPort`,
+- **Puerto** es una interfaz (`typing.Protocol`) que indica **qué** necesita la unidad del mundo
+  exterior: `PollingPort` («dime qué cambió en esta layer»), `UpdateCheckpointPort`,
   `ReportExportPort`.
-- **Adapter** é a implementação concreta numa tecnologia: `DeltaCheckpointStore` (Spark),
-  `DeltaRsCheckpointStore` (delta-rs), `SQLite3CheckpointStore`, os de memória.
+- **Adapter** es la implementación concreta en una tecnología: `DeltaCheckpointStore` (Spark),
+  `DeltaRsCheckpointStore` (delta-rs), `SQLite3CheckpointStore`, los de memoria.
 
-**A porta pertence a quem usa** (ADR 008). O produto declara `UpdateCheckpointPort` porque é ele que
-precisa de checkpoint no formato dele; a lib de checkpoint declara `CheckpointStorePort` no formato
-genérico dela; e uma **ponte** em `adapters/` do produto converte um no outro
-(`UpdateCheckpointStore`). Assim a lib nunca conhece o vocabulário do produto.
+**El puerto pertenece a quien lo usa** (ADR 008). El producto declara `UpdateCheckpointPort` porque
+necesita checkpoint en su formato; la librería de checkpoint declara `CheckpointStorePort` en su
+formato genérico; y un **puente** en `adapters/` del producto convierte uno en otro
+(`UpdateCheckpointStore`). Así la librería nunca conoce el vocabulario del producto.
 
-A única exceção registrada é o e-mail (ADR 018), na seção 9.
+La única excepción registrada es el correo (ADR 018), en la sección 9.
 
 ### 3.5 Caso de uso, command, handler
 
 Dentro de `application/`:
 
-- **caso de uso / serviço**: coordena domínio e portas para cumprir um objetivo ("varrer as layers,
-  montar o changeset, gerar saídas, avançar o checkpoint"). Não sabe qual tecnologia está do outro
-  lado das portas;
-- **command**: um pedido de ação, só dados (`ProcessWebhookCommand`);
-- **handler**: recebe um command e chama o serviço certo.
+- **caso de uso / servicio**: coordina dominio y puertos para cumplir un objetivo («recorrer las
+  layers, construir el changeset, generar salidas, avanzar el checkpoint»). No sabe qué tecnología
+  está al otro lado de los puertos;
+- **command**: una solicitud de acción, solo datos (`ProcessWebhookCommand`);
+- **handler**: recibe un command y llama al servicio correcto.
 
 ### 3.6 Etapa (stage)
 
-O produto de campo tem três **etapas** em `application/`, de cima para baixo:
+El producto de campo tiene tres **etapas** en `application/`, de arriba hacia abajo:
 
-| Etapa | O que faz | Pode importar |
+| Etapa | Qué hace | Puede importar |
 |---|---|---|
-| `sync_changes` | descobre o que mudou e orquestra a rodada | `build_outputs`, `commit_outputs` |
-| `build_outputs` | monta os dados de cada saída, gera PDF/Excel, envia e-mail | `commit_outputs` |
-| `commit_outputs` | grava o CSV de volta no Survey123, lookup | nenhuma das duas |
+| `sync_changes` | descubre qué cambió y orquesta la ejecución | `build_outputs`, `commit_outputs` |
+| `build_outputs` | prepara los datos de cada salida, genera PDF/Excel, envía correo | `commit_outputs` |
+| `commit_outputs` | escribe el CSV de vuelta en Survey123, lookup | ninguna de las dos |
 
-É o mesmo princípio das camadas, aplicado entre partes de um pacote grande. Serve para duas coisas:
-duas pessoas trabalham em etapas diferentes sem conflito, e, se um dia uma etapa precisar de release
-próprio, ela sai como pacote **sem refatorar** (o grafo já está limpo).
+Es el mismo principio de las capas, aplicado entre partes de un paquete grande. Sirve para dos
+cosas: dos personas trabajan en etapas diferentes sin conflictos, y, si un día una etapa necesita
+release propio, sale como paquete **sin refactorizar** (el grafo ya está limpio).
 
 ### 3.7 Módulo puro (`pure_modules`)
 
-Uma integração pode declarar submódulos **sem I/O** que outros podem usar fora de `adapters/`:
+Una integración puede declarar submódulos **sin I/O** que otros pueden usar fuera de `adapters/`:
 
 - `davbr_arcgis`: `attributes`, `models`, `ports`;
 - `davbr_notifications`: `models`, `ports`.
 
-Exemplo: o campo é, por definição, um produto ArcGIS, então `application/` do campo usa
-`PolledFeature` (um dataclass) de `davbr_arcgis.models`. O **cliente REST** do ArcGIS, que faz rede,
-só pode ser importado por `adapters/` e pelo app.
+Ejemplo: campo es, por definición, un producto ArcGIS, por lo que `application/` de campo usa
+`PolledFeature` (un dataclass) de `davbr_arcgis.models`. El **cliente REST** de ArcGIS, que hace
+llamadas de red, solo puede ser importado por `adapters/` y por la app.
 
 ### 3.8 Ciclo de vida (`lifecycle`)
 
-| Valor | Significa | Regra |
+| Valor | Significa | Regla |
 |---|---|---|
-| `production` | roda em produção, com release | não depende de `prototype` |
-| `pilot` | código real, API ainda pode mudar | as libs novas nascem assim; viram `production` no primeiro release |
-| `prototype` | experimento, sem consumidor de produção | o design system está aqui até o primeiro site |
-| `deprecated` | vai sumir | nenhuma hoje (os 9 pacotes antigos saíram na SPEC-RM-60); fica fora das regras de camada |
+| `production` | funciona en producción, con release | no depende de `prototype` |
+| `pilot` | código real, la API todavía puede cambiar | las librerías nuevas nacen así; pasan a `production` en el primer release |
+| `prototype` | experimento, sin consumidor de producción | el design system está aquí hasta el primer sitio |
+| `deprecated` | se retirará | ninguna hoy (los 9 paquetes antiguos se retiraron en la SPEC-RM-60); queda fuera de las reglas de capas |
 
-### 3.9 Fecho, BOM e release
+### 3.9 Conjunto de dependencias, BOM y release
 
-- **Fecho** de um app: o app mais todas as unidades de que ele depende, direta ou indiretamente.
-  O `field-sync-job` tem 13 wheels no fecho.
-- **BOM** (*bill of materials*): `.releases/<app>.json`, a lista exata de wheel, versão e sha256 do
-  fecho de um release. O notebook instala **o BOM**, conferindo o hash.
-- **Release**: `dev release <app>` testa o fecho, sobe a versão do app, faz o build e grava o BOM.
+- **Conjunto de dependencias** de una app: la app más todas las unidades de las que depende, directa
+  o indirectamente. `field-sync-job` tiene 13 wheels en el conjunto.
+- **BOM** (*bill of materials*): `.releases/<app>.json`, la lista exacta de wheel, versión y sha256
+  del conjunto de un release. El notebook instala **el BOM**, comprobando el hash.
+- **Release**: `dev release <app>` prueba el conjunto, incrementa la versión de la app, hace el
+  build y guarda el BOM.
 
-Detalhe na seção 11.
+Detalles en la sección 11.
 
 ---
 
-## 4. A regra entre unidades (D1)
+## 4. La regla entre unidades (D1)
 
-### 4.1 A tabela
+### 4.1 La tabla
 
-O `tooling` valida o `depends_on` de cada `unit.yaml` contra esta tabela
+`tooling` valida `depends_on` de cada `unit.yaml` frente a esta tabla
 (`tooling/src/davbr_tooling/manifest.py`, `ALLOWED_DEPENDENCY_KINDS`):
 
-| A unidade é… | …pode depender de |
+| La unidad es… | …puede depender de |
 |---|---|
 | `platform` | `platform` |
 | `integration` | `platform` |
 | `capability` | `platform`, `capability` |
-| `domain` | `platform`, `capability`, `integration` (esta, só pela camada `adapters/`) |
+| `domain` | `platform`, `capability`, `integration` (esta última solo mediante la capa `adapters/`) |
 | `product` | `platform`, `capability`, `integration`, `domain` |
-| `app` | tudo, menos outro app |
+| `app` | todo, salvo otra app |
 | `web` (TypeScript) | `web` |
 
-E o que **nunca** acontece:
+Y lo que **nunca** ocurre:
 
-- **produto não importa produto**;
-- **integração e capability não importam domain**;
-- **o `domain/` (camada) de qualquer unidade não importa integração nenhuma**;
-- ciclo de dependência (o tooling detecta).
+- **un producto no importa otro producto**;
+- **integration y capability no importan domain**;
+- **el `domain/` (capa) de cualquier unidad no importa ninguna integración**;
+- ciclos de dependencia (tooling los detecta).
 
-### 4.2 Por que cada regra existe
+### 4.2 Por qué existe cada regla
 
-| Regra | Se não existisse |
+| Regla | Si no existiera |
 |---|---|
-| Produto não importa produto | O ESG importaria uma função do campo "só desta vez", e uma mudança no campo quebraria o ESG. Dois produtos acoplados não têm mais release independente. Se dois produtos precisam da mesma coisa, ela sobe para `libs/` |
-| Integração não importa domain | O cliente do ArcGIS passaria a saber o que é checkpoint. Trocar ou atualizar a API do ArcGIS arrastaria regra de negócio junto |
-| Capability não importa domain | O motor de PDF passaria a depender de tabela de rastreio. Uma API que só quer gerar PDF levaria Delta e Spark |
-| Domain só usa integração em `adapters/` | O checkpoint ficaria preso ao Spark. Com a regra, um site com SQLite usa o mesmo checkpoint sem Spark (os adapters Spark só carregam quando importados) |
-| `domain/` sem integração, sem relógio, sem disco | A regra pura deixaria de ser testável sem infraestrutura e passaria a depender de quando roda. `generated_at` é injetado, não lido de `datetime.now` |
-| Sem ciclo | Duas unidades em ciclo são uma unidade só, com dois nomes |
+| Un producto no importa otro producto | ESG importaría una función de campo «solo esta vez», y un cambio en campo rompería ESG. Dos productos acoplados ya no tienen release independiente. Si dos productos necesitan lo mismo, se promueve a `libs/` |
+| Integration no importa domain | El cliente de ArcGIS pasaría a saber qué es un checkpoint. Sustituir o actualizar la API de ArcGIS arrastraría reglas de negocio |
+| Capability no importa domain | El motor de PDF pasaría a depender de una tabla de rastreo. Una API que solo quiere generar PDF se llevaría Delta y Spark |
+| Domain solo usa integration en `adapters/` | El checkpoint quedaría ligado a Spark. Con la regla, un sitio con SQLite usa el mismo checkpoint sin Spark (los adapters Spark solo se cargan al importarlos) |
+| `domain/` sin integración, sin reloj, sin disco | La regla pura dejaría de poder probarse sin infraestructura y dependería del momento en que se ejecuta. `generated_at` se inyecta, no se lee de `datetime.now` |
+| Sin ciclos | Dos unidades en ciclo son una sola unidad con dos nombres |
 
-### 4.3 A exceção de transição (encerrada)
+### 4.3 La excepción de transición (cerrada)
 
-Enquanto os pacotes antigos existiram, um pacote `deprecated` podia depender de unidade nova de
-`platform`, `integration` ou `capability` (nunca de `domain`). Foi o que permitiu mover o código
-aos pedaços, onda a onda. A exceção saiu do `tooling` junto com os pacotes, na SPEC-RM-60: hoje a
-D1 vale inteira, para toda unidade.
+Mientras existieron los paquetes antiguos, un paquete `deprecated` podía depender de una unidad nueva
+de `platform`, `integration` o `capability` (nunca de `domain`). Eso permitió mover el código por
+partes, oleada a oleada. La excepción salió de `tooling` junto con los paquetes, en la SPEC-RM-60:
+hoy D1 se aplica íntegramente a cada unidad.
 
-### 4.4 A árvore de decisão "onde ponho este arquivo?"
+### 4.4 El árbol de decisión «¿dónde pongo este archivo?»
 
 ```mermaid
 flowchart TD
-    A[Arquivo novo] --> B{Sobe sozinho?<br/>main, handler, notebook,<br/>lê ambiente, monta peças}
-    B -->|sim| APP[apps/produto/app]
-    B -->|não| C{Passa nas 4 perguntas?}
-    C -->|não| PROD[products/produto]
-    C -->|sim| D{Fala com um sistema externo?}
-    D -->|sim| INT[libs/integrations]
-    D -->|não| E{Tem estado e garantia de negócio genérica?<br/>lease, checkpoint, artefato}
-    E -->|sim| DOM[libs/domains]
-    E -->|não| F{Todo app precisa?<br/>config, log, http, tempo}
-    F -->|sim| PLAT[libs/platform]
-    F -->|não| CAP[libs/capabilities]
+    A[Archivo nuevo] --> B{¿Se ejecuta por sí solo?<br/>main, handler, notebook,<br/>lee entorno, construye piezas}
+    B -->|sí| APP[apps/produto/app]
+    B -->|no| C{¿Pasa las 4 preguntas?}
+    C -->|no| PROD[products/produto]
+    C -->|sí| D{¿Habla con un sistema externo?}
+    D -->|sí| INT[libs/integrations]
+    D -->|no| E{¿Tiene estado y garantía de negocio genérica?<br/>lease, checkpoint, artefacto}
+    E -->|sí| DOM[libs/domains]
+    E -->|no| F{¿Cada app lo necesita?<br/>config, log, http, tiempo}
+    F -->|sí| PLAT[libs/platform]
+    F -->|no| CAP[libs/capabilities]
 ```
 
-**As quatro perguntas** (ADR 008). Um código vai para `libs/` quando responde "sim" a todas:
+**Las cuatro preguntas** (ADR 008). Un código va a `libs/` cuando responde «sí» a todas:
 
-1. a API não carrega vocabulário de produto (nada de `survey`, `layer`, `COC` na assinatura)?
-2. outro tipo de produto da fila usaria?
-3. dá para testar sozinho?
-4. tem dono?
+1. ¿la API no contiene vocabulario de producto (nada de `survey`, `layer`, `COC` en la firma)?
+2. ¿lo usaría otro tipo de producto de la cola?
+3. ¿se puede probar por separado?
+4. ¿tiene responsable?
 
-Na dúvida, prefira `libs/` **quando mover depois sairia caro** (a API pública seria quebrada por
-todos os consumidores) e o produto **quando a abstração ainda é palpite** (nenhum segundo consumidor
-à vista). Em geral, começar no produto e promover depois é o erro mais barato.
+En caso de duda, prefiere `libs/` **cuando moverlo después resulte caro** (la API pública se rompería
+para todos los consumidores) y el producto **cuando la abstracción todavía sea una hipótesis**
+(ningún segundo consumidor a la vista). En general, empezar en el producto y promover después es
+el error menos costoso.
 
 ---
 
-## 5. A regra dentro de uma unidade: camadas e etapas
+## 5. La regla dentro de una unidad: capas y etapas
 
-### 5.1 As camadas
+### 5.1 Las capas
 
 ```mermaid
 flowchart LR
@@ -384,192 +386,195 @@ flowchart LR
     APL -. nunca .-> ADP
 ```
 
-| Camada | O que é | Pode importar | Exemplo no campo |
+| Capa | Qué es | Puede importar | Ejemplo en campo |
 |---|---|---|---|
-| `domain/` | **o que** o negócio é: entidades, valores, regras puras. Sem I/O, sem relógio, sem rede | só `domain/` e a stdlib | `ChangeSet`, `SurveyMappingConfig`, `PolledChange`, `UpdateCheckpoint` |
-| `ports/` | interfaces do que a unidade precisa de fora | `domain/` | `PollingPort`, `ReportExportPort`, `UpdateCheckpointPort` |
-| `application/` | **como** um caso de uso acontece | `domain/`, `ports/`, módulos puros de integração | `TimerUpdateCheckOrchestrator`, `SurveyMappingOrchestrator` |
-| `adapters/<tecnologia>/` | implementação concreta de uma porta | tudo acima, mais clientes de integração e bibliotecas de I/O | `adapters/onelake/`, `adapters/spark/`, `adapters/arcgis/` |
+| `domain/` | **qué** es el negocio: entidades, valores, reglas puras. Sin I/O, sin reloj, sin red | solo `domain/` y la stdlib | `ChangeSet`, `SurveyMappingConfig`, `PolledChange`, `UpdateCheckpoint` |
+| `ports/` | interfaces de lo que la unidad necesita del exterior | `domain/` | `PollingPort`, `ReportExportPort`, `UpdateCheckpointPort` |
+| `application/` | **cómo** ocurre un caso de uso | `domain/`, `ports/`, módulos puros de integración | `TimerUpdateCheckOrchestrator`, `SurveyMappingOrchestrator` |
+| `adapters/<tecnologia>/` | implementación concreta de un puerto | todo lo anterior, más clientes de integración y bibliotecas de I/O | `adapters/onelake/`, `adapters/spark/`, `adapters/arcgis/` |
 
-O ganho prático:
+La ventaja práctica:
 
-1. **Testa sem infraestrutura.** A suíte inteira (mais de 4000 testes) roda na máquina em minutos,
-   sem Fabric e sem ArcGIS, porque `domain/` e `application/` recebem fakes.
-2. **Troca de tecnologia não toca regra.** Spark para delta-rs, ou Power Automate para SES, mexe só
-   em `adapters/` e no `wiring/` do app. Foi exatamente o que aconteceu com o e-mail (rota AWS com
-   failover) e com o motor Delta (Fase 3).
-3. **Produto novo pega só o que precisa.** Instalar `davbr_incremental_processing` não traz Spark.
+1. **Prueba sin infraestructura.** Toda la suite (más de 4000 pruebas) se ejecuta en la máquina en
+   minutos, sin Fabric ni ArcGIS, porque `domain/` y `application/` reciben fakes.
+2. **Cambiar de tecnología no afecta la regla.** Pasar de Spark a delta-rs, o de Power Automate a
+   SES, solo modifica `adapters/` y el `wiring/` de la app. Eso fue exactamente lo que ocurrió con
+   el correo (ruta AWS con failover) y el motor Delta (Fase 3).
+3. **Un producto nuevo toma solo lo que necesita.** Instalar `davbr_incremental_processing` no trae Spark.
 
-### 5.2 Pastas que aparecem além das camadas
+### 5.2 Carpetas que aparecen además de las capas
 
-| Pasta | Onde | O que é |
+| Carpeta | Dónde | Qué es |
 |---|---|---|
-| `adapters/memory/` | libs de domain | implementações em memória: o modo local do app usa os logs em memória, e os testes de quem consome a lib também (C18; antes se chamava `testing/`) |
-| `adapters/spark/`, `adapters/delta_rs/` | libs de domain e produto | os dois motores Delta, irmãos (ADR 016) |
-| `models/`, `clients/` | integrations | estruturas do sistema externo (puras) e quem faz a chamada de rede |
-| `workflows/` | produto | o que é um workflow: config, registro, carregador, schema, validação, template em branco, prévia |
-| `wiring/`, `commands/`, `entrypoints/`, `notebooks/` | app | montagem, comandos da CLI, bordas HTTP, notebooks do Fabric |
+| `adapters/memory/` | librerías de domain | implementaciones en memoria: el modo local de la app usa los logs en memoria, y también las pruebas de quien consume la librería (C18; antes se llamaba `testing/`) |
+| `adapters/spark/`, `adapters/delta_rs/` | librerías de domain y producto | los dos motores Delta, hermanos (ADR 016) |
+| `models/`, `clients/` | integrations | estructuras del sistema externo (puras) y quien hace la llamada de red |
+| `workflows/` | producto | qué es un workflow: config, registro, cargador, schema, validación, plantilla en blanco, vista previa |
+| `wiring/`, `commands/`, `entrypoints/`, `notebooks/` | app | composición, comandos de CLI, bordes HTTP, notebooks de Fabric |
 
-### 5.3 Etapas (o caso do produto)
+### 5.3 Etapas (el caso del producto)
 
-O contrato de etapas é gerado do campo `stages` do `unit.yaml`. Hoje é linear:
-`sync_changes > build_outputs > commit_outputs`. Um exemplo de por que isso importa: na SPEC-RM-41,
-ao dividir o orquestrador do timer, o módulo `email_outcome` ia para `build_outputs`, mas ele herda o
-estado do timer (`sync_changes`). O contrato reprovou, e o módulo ficou em `sync_changes`. **A regra
-achou o erro de desenho antes da revisão humana.**
+El contrato de etapas se genera a partir del campo `stages` de `unit.yaml`. Hoy es lineal:
+`sync_changes > build_outputs > commit_outputs`. Un ejemplo de por qué importa: en la SPEC-RM-41,
+al dividir el orquestador del timer, el módulo `email_outcome` iba a `build_outputs`, pero hereda el
+estado del timer (`sync_changes`). El contrato falló y el módulo quedó en `sync_changes`. **La regla
+encontró el error de diseño antes de la revisión humana.**
 
 ---
 
-## 6. Quem fiscaliza as regras
+## 6. Quién supervisa las reglas
 
-Regra que depende de boa vontade apodrece. Aqui cada regra tem um fiscal automático.
+Una regla que depende de la buena voluntad se deteriora. Aquí cada regla tiene una comprobación automática.
 
-| Regra | Fiscal | Quando roda |
+| Regla | Comprobación | Cuándo se ejecuta |
 |---|---|---|
-| `depends_on` respeita D1, sem ciclo, `production` não depende de `prototype`, `stages` e `pure_modules` existem | `dev check` (validação do manifesto) | hook, CI (`architecture`) |
-| Imports respeitam `depends_on`, camadas, etapas, `domain/` sem integração, integração com I/O só em `adapters/` | `.importlinter`, **gerado** do manifesto por `dev gen` (33 contratos hoje) | `dev check`, CI |
-| Gerados em dia (`.importlinter`, `CODEOWNERS`) | `dev check` compara com o que `dev gen` geraria | CI |
-| Tipos | `mypy` (dentro do `dev check`) | CI |
-| API pública de cada unidade | um teste por unidade trava o `__all__` (`test_<pacote>_public_api.py`) | testes |
-| Comportamento não muda na refatoração | `tests/paridade` (goldens de rodadas inteiras) | CI (`parity`) |
-| Identificadores em inglês, comentários em português | `tests/architecture/test_convencao_de_idioma.py` | testes |
-| Só o `settings.py` lê ambiente; leaf recebe valor por construtor | `test_configuracao_nos_leafs.py` e o `git grep` da SPEC-RM-50 | testes |
-| Notebook só chama a API do app, não monta adapter | `test_notebooks_boundary.py`, `test_notebooks_chamam_api_real.py` | testes |
-| Renderizador de PDF não usa privado do motor | `test_renderizador_sem_acesso_privado.py` | testes |
-| Dependência usada está declarada no pyproject | `test_so_depende_do_core_declarado` (produto) e similares | testes |
-| Segurança | `bandit` contra `.bandit-baseline.json` (achado novo reprova) | CI (`security`) |
-| Workflow de exemplo válido | `validate_workflows.py` contra o schema | CI, pre-commit |
-| Estrutura de deploy | `deploy/fabric/validate_structure.py` | CI, pre-commit |
-| Dono revisa | `CODEOWNERS` gerado dos `owners`; ruleset da `main` exige revisão | PR |
+| `depends_on` respeta D1, sin ciclos, `production` no depende de `prototype`, existen `stages` y `pure_modules` | `dev check` (validación del manifiesto) | hook, CI (`architecture`) |
+| Los imports respetan `depends_on`, capas, etapas, `domain/` sin integración, integración con I/O solo en `adapters/` | `.importlinter`, **generado** del manifiesto por `dev gen` (33 contratos hoy) | `dev check`, CI |
+| Generados al día (`.importlinter`, `CODEOWNERS`) | `dev check` compara con lo que generaría `dev gen` | CI |
+| Tipos | `mypy` (dentro de `dev check`) | CI |
+| API pública de cada unidad | una prueba por unidad protege `__all__` (`test_<pacote>_public_api.py`) | pruebas |
+| El comportamiento no cambia en la refactorización | `tests/paridade` (goldens de ejecuciones completas) | CI (`parity`) |
+| Identificadores en inglés, comentarios en portugués | `tests/architecture/test_convencao_de_idioma.py` | pruebas |
+| Solo `settings.py` lee el entorno; leaf recibe el valor por constructor | `test_configuracao_nos_leafs.py` y el `git grep` de la SPEC-RM-50 | pruebas |
+| El notebook solo llama a la API de la app, no construye adapters | `test_notebooks_boundary.py`, `test_notebooks_chamam_api_real.py` | pruebas |
+| El renderizador de PDF no usa partes privadas del motor | `test_renderizador_sem_acesso_privado.py` | pruebas |
+| La dependencia usada está declarada en pyproject | `test_so_depende_do_core_declarado` (producto) y similares | pruebas |
+| Seguridad | `bandit` frente a `.bandit-baseline.json` (un hallazgo nuevo bloquea) | CI (`security`) |
+| Workflow de ejemplo válido | `validate_workflows.py` frente al schema | CI, pre-commit |
+| Estructura de despliegue | `deploy/fabric/validate_structure.py` | CI, pre-commit |
+| Revisa un responsable | `CODEOWNERS` generado de `owners`; el ruleset de `main` exige revisión | PR |
 
-O fluxo de um PR (ADR 009): branch curta a partir da `main`, PR pequeno direto na `main`, check
-agregado `ci-ok`, revisão do CODEOWNERS, squash. O CI roda os testes **das unidades afetadas**
-(`dev affected`, a partir do manifesto e do `git diff`), não do repositório inteiro, salvo mudança
-global (`uv.lock`, por exemplo).
+El flujo de un PR (ADR 009): rama corta a partir de `main`, PR pequeño directamente a `main`, check
+agregado `ci-ok`, revisión de CODEOWNERS, squash. CI ejecuta las pruebas **de las unidades afectadas**
+(`dev affected`, a partir del manifiesto y de `git diff`), no de todo el repositorio, salvo cambios
+globales (`uv.lock`, por ejemplo).
 
 ---
 
-## 7. Tour pelas unidades de hoje
+## 7. Recorrido por las unidades actuales
 
-Abreviações usadas no código e nos docs: **PL** platform, **FA** field-automation, **WE**
+Abreviaturas usadas en el código y los documentos: **PL** platform, **FA** field-automation, **WE**
 workflow-execution, **IP** incremental-processing, **AL** artifact-lifecycle, **DR**
 document-rendering.
 
 ### 7.1 `libs/platform` — `davbr_platform`
 
-`configuration` (o parser único de ambiente `env_str`/`env_bool`/`env_int`, o `.env`, `host_of`),
-`observability` (logging, contexto de log, captura da rodada em `run_logs`, perfil de ports),
-`http` (retentativa sem credencial no log, debug, TLS pelo trust store do sistema), `time.utc_now`,
-`naming` (regra do namespace de tabela).
+`configuration` (el parser único de entorno `env_str`/`env_bool`/`env_int`, `.env`, `host_of`),
+`observability` (logging, contexto de log, captura de la ejecución en `run_logs`, perfil de ports),
+`http` (reintento sin credenciales en el log, debug, TLS mediante el almacén de confianza del sistema),
+`time.utc_now`, `naming` (regla del namespace de tabla).
 
-**Por que é um pacote só** (ADR 013): todo app usa todos os submódulos, e cada wheel a mais é mais um
-arquivo no Fabric. **Risco**: virar o novo `davbrcore`, onde tudo que "parece genérico" cai (R7). A
-defesa é o README com "o que não entra" e o CODEOWNERS da plataforma em toda entrada.
+**Por qué es un solo paquete** (ADR 013): cada app usa todos los submódulos y cada wheel adicional
+es un archivo más en Fabric. **Riesgo**: convertirse en el nuevo `davbrcore`, donde cae todo lo que
+«parece genérico» (R7). La defensa es el README con «lo que no entra» y el CODEOWNERS de la
+plataforma en cada entrada.
 
 ### 7.2 `libs/integrations`
 
-| Unidade | O que tem | Módulos puros |
+| Unidad | Qué contiene | Módulos puros |
 |---|---|---|
-| `davbr_arcgis` | token OAuth2, polling e `extractChanges`, consulta a layers, anexos, conteúdo do Survey123, listas de escolha do formulário, modelos e atributos | `attributes`, `models`, `ports` |
-| `davbr_fabric` | runtime (Spark, token do OneLake), OneLake (`fs` por `notebookutils`), Delta (`table_bootstrap`: `CREATE TABLE IF NOT EXISTS` por adapter), segredos (cadeia Key Vault → JSON → ambiente) | — |
-| `davbr_notifications` | contrato `EmailSenderPort` e `EmailSendResult`, canais SES (AWS), Power Automate e failover | `models`, `ports` |
+| `davbr_arcgis` | token OAuth2, polling y `extractChanges`, consulta a layers, adjuntos, contenido de Survey123, listas de opciones del formulario, modelos y atributos | `attributes`, `models`, `ports` |
+| `davbr_fabric` | runtime (Spark, token de OneLake), OneLake (`fs` mediante `notebookutils`), Delta (`table_bootstrap`: `CREATE TABLE IF NOT EXISTS` por adapter), secretos (cadena Key Vault → JSON → entorno) | — |
+| `davbr_notifications` | contrato `EmailSenderPort` y `EmailSendResult`, canales SES (AWS), Power Automate y failover | `models`, `ports` |
 
 ### 7.3 `libs/capabilities`
 
-| Unidade | O que tem | Por que é genérico |
+| Unidad | Qué contiene | Por qué es genérico |
 |---|---|---|
-| `davbr_templating` | tokens `{campo}` em texto, só stdlib | caminho de arquivo, assunto de e-mail, qualquer texto |
-| `davbr_tabular_export` | codec CSV e `ExcelExporter.export(sheets) -> bytes` | não sabe onde gravar; quem grava é o produto |
-| `davbr_document_rendering` | motor de PDF: layout JSON, seções, `ReportPdfAdapter.render(layout, RenderData) -> bytes`, lint e schema do layout, `resolve_asset_path` | entrada neutra: `RenderData` (coleções e registros), anexo por referência opaca (`AttachmentRef`), rótulo por `LabelResolver`. O campo converte o survey em `RenderData` no produto |
+| `davbr_templating` | tokens `{campo}` en texto, solo stdlib | ruta de archivo, asunto de correo, cualquier texto |
+| `davbr_tabular_export` | codec CSV y `ExcelExporter.export(sheets) -> bytes` | no sabe dónde guardar; quien guarda es el producto |
+| `davbr_document_rendering` | motor de PDF: diseño JSON, secciones, `ReportPdfAdapter.render(layout, RenderData) -> bytes`, lint y schema del diseño, `resolve_asset_path` | entrada neutra: `RenderData` (colecciones y registros), adjunto por referencia opaca (`AttachmentRef`), etiqueta por `LabelResolver`. Campo convierte el survey en `RenderData` en el producto |
 
-O motor de PDF é o melhor exemplo de por que a arquitetura existe: antes ele exigia
-`layers_data`, `service_url` e `object_id` (formato de survey). Para o ESG gerar um PDF, teria que
-fingir que é um survey. A correção (R1, SPEC-RM-23) mudou a API pública **durante** a refatoração,
-porque depois seria refatorar todo produto novo junto.
+El motor de PDF es el mejor ejemplo de por qué existe la arquitectura: antes exigía `layers_data`,
+`service_url` y `object_id` (formato de survey). Para que ESG generara un PDF tendría que fingir que
+es un survey. La corrección (R1, SPEC-RM-23) cambió la API pública **durante** la refactorización,
+porque después habría que refactorizar también cada producto nuevo.
 
 ### 7.4 `libs/domains`
 
-| Unidade | Garantia que oferece | Tabelas |
+| Unidad | Garantía que ofrece | Tablas |
 |---|---|---|
-| `davbr_workflow_execution` | **um workflow não roda duas vezes ao mesmo tempo** (lease com fencing token e heartbeat); despacho por tipo (`WorkflowDescriptor`, registro de handlers por `str`); agregação do resultado da rodada; logs por execução, por etapa e linha a linha; `WorkflowRunner` | `workflow_leases`, `workflow_execution_logs`, `flow_step_logs`, `run_logs` |
-| `davbr_incremental_processing` | **não perder nem repetir mudança** (checkpoint genérico `source_id`/`stream_id`/`cursor`, CAS com versão e fencing, chave injetada por `CheckpointKeyCodec`, mapa de colunas `ColumnMap`) | `update_checkpoints` |
-| `davbr_artifact_lifecycle` | **saber o que foi entregue e de onde veio** (`GeneratedFile`, versão `_vN`, hash SHA-256, `ArtifactStorePort`, template de caminho) | `generated_files` |
+| `davbr_workflow_execution` | **un workflow no se ejecuta dos veces al mismo tiempo** (lease con fencing token y heartbeat); despacho por tipo (`WorkflowDescriptor`, registro de handlers por `str`); agregación del resultado de la ejecución; logs por ejecución, por etapa y línea a línea; `WorkflowRunner` | `workflow_leases`, `workflow_execution_logs`, `flow_step_logs`, `run_logs` |
+| `davbr_incremental_processing` | **no perder ni repetir cambios** (checkpoint genérico `source_id`/`stream_id`/`cursor`, CAS con versión y fencing, clave inyectada por `CheckpointKeyCodec`, mapa de columnas `ColumnMap`) | `update_checkpoints` |
+| `davbr_artifact_lifecycle` | **saber qué se entregó y de dónde vino** (`GeneratedFile`, versión `_vN`, hash SHA-256, `ArtifactStorePort`, plantilla de ruta) | `generated_files` |
 
-Cada uma tem adapters Spark, delta-rs, SQLite/SQL e memória, e um **teste de contrato** que roda a
-mesma bateria contra todos (divergência conhecida fica como `xfail` estrito com o número do achado).
+Cada una tiene adapters Spark, delta-rs, SQLite/SQL y memoria, y una **prueba de contrato** que
+ejecuta la misma batería contra todos (una divergencia conocida queda como `xfail` estricto con el
+número del hallazgo).
 
-**Como as tabelas de produção não mudaram:** a lib é genérica (`source_id`, `stream_id`), mas a
-tabela em produção tem `survey_id` e `table_id`. O app passa o **codec de chave legado** e o **mapa
-de colunas legado** (R4). Produto novo usa os nomes genéricos. E toda lib recebe um `namespace`
-(R6): dois produtos no mesmo Lakehouse não misturam tabelas; o campo usa o namespace vazio, que
-mantém os nomes de sempre.
+**Cómo no cambiaron las tablas de producción:** la librería es genérica (`source_id`, `stream_id`),
+pero la tabla en producción tiene `survey_id` y `table_id`. La app pasa el **codec de clave heredado**
+y el **mapa de columnas heredado** (R4). Un producto nuevo usa los nombres genéricos. Y cada
+librería recibe un `namespace` (R6): dos productos en el mismo Lakehouse no mezclan tablas; campo
+usa el namespace vacío, que conserva los nombres de siempre.
 
 ### 7.5 `products/field-automation` — `davbr_field_automation`
 
 ```text
 davbr_field_automation/
 ├── domain/          change_tracking (ChangeSet), configuration (SurveyMappingConfig), mapping
-│                    (MappingEngine), sync_changes (UpdateCheckpoint, PolledChange, chave),
+│                    (MappingEngine), sync_changes (UpdateCheckpoint, PolledChange, clave),
 │                    build_outputs (GeneratedFileLog, índice camada.campo -> valor, resultados
-│                    do reprocessamento)
-├── ports/           polling, consulta, anexos, storage, CSV, Excel, relatório, configuração,
-│                    checkpoint, rastreio
+│                    del reprocesamiento)
+├── ports/           polling, consulta, adjuntos, storage, CSV, Excel, informe, configuración,
+│                    checkpoint, rastreo
 ├── application/
-│   ├── sync_changes/    o timer: fachada TimerUpdateCheckOrchestrator sobre mixins (sonda,
-│   │                    varredura, checkpoint, registro raiz, replay, etapas, e-mail), o handler
-│   │                    do motor, o mapper para WorkflowDescriptor, webhook, ETL, diagnóstico
-│   ├── build_outputs/   fachada SurveyMappingOrchestrator sobre mixins (montagem, relatório,
-│   │                    e-mail, rastreio, gravação), ChangeSetBuilder, reprocessamento
-│   └── commit_outputs/  CSV de volta no Survey123, lookup
-├── adapters/        arcgis (survey -> RenderData, rótulos, anexos, CSV), onelake, filesystem,
-│                    spark, polling_state, documents (grava PDF e Excel), as pontes sobre os
-│                    motores (incremental_processing, artifact_lifecycle), codec de chave legado
-├── workflows/       WorkflowConfig, registro, carregador, montagem da config, registration
-│                    (handlers no motor), schemas, validation (schema, lint, resumo, dados de
-│                    exemplo, cópias de e-mail), blank_templates, preview
-└── pipeline.py      CampoPipeline: a rodada, sobre o que o app injeta
+│   ├── sync_changes/    el timer: fachada TimerUpdateCheckOrchestrator sobre mixins (sonda,
+│   │                    recorrido, checkpoint, registro raíz, replay, etapas, correo), el handler
+│   │                    del motor, el mapper para WorkflowDescriptor, webhook, ETL, diagnóstico
+│   ├── build_outputs/   fachada SurveyMappingOrchestrator sobre mixins (preparación, informe,
+│   │                    correo, rastreo, escritura), ChangeSetBuilder, reprocesamiento
+│   └── commit_outputs/  CSV de vuelta en Survey123, lookup
+├── adapters/        arcgis (survey -> RenderData, etiquetas, adjuntos, CSV), onelake, filesystem,
+│                    spark, polling_state, documents (guarda PDF y Excel), puentes sobre los
+│                    motores (incremental_processing, artifact_lifecycle), codec de clave heredado
+├── workflows/       WorkflowConfig, registro, cargador, preparación de config, registration
+│                    (handlers en el motor), schemas, validation (schema, lint, resumen, datos de
+│                    ejemplo, copias de correo), blank_templates, preview
+└── pipeline.py      CampoPipeline: la ejecución, sobre lo que inyecta la app
 ```
 
-Os exemplos saneados de workflow ficam fora do pacote, em `products/field-automation/workflows/`
-(schema, `examples/`). **Os workflows de produção moram só no OneLake** (`WORKFLOWS_DIR`, ADR 014).
+Los ejemplos saneados de workflow están fuera del paquete, en `products/field-automation/workflows/`
+(schema, `examples/`). **Los workflows de producción viven solo en OneLake** (`WORKFLOWS_DIR`, ADR 014).
 
 ### 7.6 `apps/field-automation/field-sync-job` — `field_sync_job`
 
 ```text
 field_sync_job/
-├── settings.py          o ÚNICO que lê ambiente (Settings.from_env)
-├── vaults.py            qual Key Vault guarda cada segredo
-├── settings_summary.py  resumo seguro (presença e host, nunca valor)
-├── wiring/              engine (decide o motor uma vez), fabric (URIs abfss://), arcgis,
+├── settings.py          el ÚNICO que lee el entorno (Settings.from_env)
+├── vaults.py            qué Key Vault guarda cada secreto
+├── settings_summary.py  resumen seguro (presencia y host, nunca valor)
+├── wiring/              engine (decide el motor una vez), fabric (URIs abfss://), arcgis,
 │                        persistence, observability, artifacts, documents, notifications,
 │                        profiling, application (FieldProviders, build_providers)
-├── providers.py         porta de entrada: build_providers, FieldProviders
-├── main.py              run(): monta, captura o log da rodada, executa o pipeline
-├── cli.py               despacha os comandos (run, check-workflow, debug-timer, reprocess...)
+├── providers.py         punto de entrada: build_providers, FieldProviders
+├── main.py              run(): construye, captura el log de la ejecución, ejecuta el pipeline
+├── cli.py               despacha los comandos (run, check-workflow, debug-timer, reprocess...)
 ├── commands/            diagnostics, observability_report, setup_lakehouse, workflow_check
-├── workflow_check.py    fachada da validação do produto (testes e notebooks importam daqui)
-├── entrypoints/         webhook e lookup (HTTP; não montados em produção hoje)
+├── workflow_check.py    fachada de la validación del producto (pruebas y notebooks importan desde aquí)
+├── entrypoints/         webhook y lookup (HTTP; no montados en producción hoy)
 └── notebooks/           jobs, setup, smoke, maintenance, diagnostics, validacao
 ```
 
 ### 7.7 `libs/web`, `tooling`, `deploy`, `tests`
 
-- `libs/web/erm-design-system`: identidade visual ERM em TypeScript, `prototype` até o primeiro
-  site (workspace pnpm na raiz).
-- `tooling/`: a CLI `dev` (`check`, `gen`, `affected`, `test`, `new`, `version`, `bump`, `build`,
-  `release`), o schema do `unit.yaml` e os templates `python-lib`, `fabric-job`, `fastapi-api` e
+- `libs/web/erm-design-system`: identidad visual ERM en TypeScript, `prototype` hasta el primer
+  sitio (workspace pnpm en la raíz).
+- `tooling/`: la CLI `dev` (`check`, `gen`, `affected`, `test`, `new`, `version`, `bump`, `build`,
+  `release`), el schema de `unit.yaml` y las plantillas `python-lib`, `fabric-job`, `fastapi-api` y
   `react-web`.
-- `deploy/fabric/`: `bom_install.py` (instala exatamente o BOM, conferindo sha256), `publish.py`
-  (plano e sincronização do Built-in, smoke), `apps.yaml` (terceiros que o Fabric não traz),
+- `deploy/fabric/`: `bom_install.py` (instala exactamente el BOM, comprobando sha256), `publish.py`
+  (plan y sincronización de Built-in, smoke), `apps.yaml` (terceros que Fabric no trae),
   `validate_structure.py`.
-- `tests/`: `architecture/` (gates globais), `paridade/` (goldens de rodada inteira), `deploy/`,
-  e os testes de repositório que não pertencem a uma unidade (`unit/`, `integration/`, `exposed_api/`).
-- **`contracts/` ainda não existe.** Nasce com o primeiro contrato entre processos (o webhook como
-  API, OpenAPI). Protocol Python não vai para lá: fica com quem usa.
+- `tests/`: `architecture/` (gates globales), `paridade/` (goldens de ejecuciones completas),
+  `deploy/`, y las pruebas de repositorio que no pertenecen a una unidad (`unit/`, `integration/`,
+  `exposed_api/`).
+- **`contracts/` todavía no existe.** Nace con el primer contrato entre procesos (el webhook como
+  API, OpenAPI). Protocol Python no va allí: queda con quien lo usa.
 
 ---
 
-## 8. Uma rodada do job, atravessando o código
+## 8. Una ejecución del job a través del código
 
 ```mermaid
 sequenceDiagram
@@ -581,386 +586,389 @@ sequenceDiagram
     participant WE as WE: WorkflowRunner + lease
     participant TU as FA: TimerUpdateCheckOrchestrator
     participant SM as FA: SurveyMappingOrchestrator
-    participant IP as IP: checkpoint (via ponte do FA)
+    participant IP as IP: checkpoint (vía puente de FA)
 
     NB->>APP: run()
     APP->>WI: build_providers(settings)
     WI->>WI: resolve_engine: spark | delta-rs | local
-    WI-->>APP: FieldProviders (portas prontas)
-    APP->>APP: instala a captura de log (run_logs)
-    APP->>PIPE: run(executor do orquestrador)
+    WI-->>APP: FieldProviders (puertos preparados)
+    APP->>APP: instala la captura de log (run_logs)
+    APP->>PIPE: run(ejecutor del orquestador)
     PIPE->>TW: execute_all()
     TW->>WE: run_all(workflows)
     loop cada workflow habilitado
-        WE->>WE: sonda has_work (opcional), pega a lease
+        WE->>WE: sondea has_work (opcional), obtiene la lease
         WE->>TU: handler.execute(descriptor)
-        TU->>IP: lê o checkpoint de cada layer
-        TU->>TU: varre as layers (PollingPort), resolve o registro raiz dos repeats
-        TU->>SM: build(changeset) e commit(contexto)
-        SM->>SM: PDF (DR via ReportExportPort), Excel, e-mail, CSV, rastreio (AL)
-        TU->>IP: avança o checkpoint (CAS com versão e fencing)
-        WE->>WE: grava logs da execução e das etapas, solta a lease
+        TU->>IP: lee el checkpoint de cada layer
+        TU->>TU: recorre las layers (PollingPort), resuelve el registro raíz de los repeats
+        TU->>SM: build(changeset) y commit(contexto)
+        SM->>SM: PDF (DR vía ReportExportPort), Excel, correo, CSV, rastreo (AL)
+        TU->>IP: avanza el checkpoint (CAS con versión y fencing)
+        WE->>WE: guarda logs de ejecución y etapas, libera la lease
     end
-    APP->>APP: desinstala a captura, devolve o resultado
+    APP->>APP: desinstala la captura, devuelve el resultado
 ```
 
-Repare em quem sabe o quê:
+Observa quién sabe qué:
 
-- só o **app** sabe que existe Spark ou delta-rs;
-- só o **produto** sabe o que é survey, layer e repeat;
-- o **motor de execução** sabe de lease e de rodada, mas recebe o workflow como `WorkflowDescriptor`
-  (id, tipo, payload opaco) e não conhece o `WorkflowConfig` do campo;
-- a **lib de checkpoint** grava `Checkpoint` genérico; a ponte do produto traduz para
-  `UpdateCheckpoint`.
+- solo la **app** sabe que existe Spark o delta-rs;
+- solo el **producto** sabe qué son survey, layer y repeat;
+- el **motor de ejecución** sabe de lease y ejecución, pero recibe el workflow como
+  `WorkflowDescriptor` (id, tipo, payload opaco) y no conoce `WorkflowConfig` de campo;
+- la **librería de checkpoint** guarda un `Checkpoint` genérico; el puente del producto lo traduce
+  a `UpdateCheckpoint`.
 
-**A ordem que protege o dado:** o checkpoint só avança **depois** de as saídas serem gravadas. Se a
-rodada cai no meio, a próxima reprocessa a mesma mudança em vez de perdê-la. A guarda de replay
-(assinatura da sincronização) evita repetir o que já foi entregue.
+**El orden que protege los datos:** el checkpoint solo avanza **después** de guardar las salidas.
+Si la ejecución falla a la mitad, la siguiente reprocesa el mismo cambio en lugar de perderlo. La
+protección de replay (firma de la sincronización) evita repetir lo ya entregado.
 
 ---
 
-## 9. Exceções registradas e desvios conscientes
+## 9. Excepciones registradas y desviaciones conscientes
 
-Arquitetura madura não é a que não tem exceção: é a que **sabe** quais tem e por quê.
+Una arquitectura madura no es la que no tiene excepciones: es la que **sabe** cuáles tiene y por qué.
 
-| Exceção | Por quê | Onde está escrito |
+| Excepción | Por qué | Dónde está escrito |
 |---|---|---|
-| A porta de e-mail é publicada pelo canal (`davbr_notifications.ports.EmailSenderPort`), não por quem usa | o contrato é igual para todo produto e o failover depende dele | ADR 018 |
-| `application/` do campo usa `PolledFeature` de `davbr_arcgis.models` | o campo é um produto ArcGIS por definição; o modelo é puro. **Não copiar** em produto que não é ArcGIS | `pure_modules`, R9 |
-| Dois motores Delta (Spark e delta-rs) para cada tabela | escolher um muda produção; é decisão com medição, não refatoração | ADR 016, RM-70 (D9) |
-| Modo local usa SQLite para checkpoint e lease | o estado persiste entre rodadas locais; os logs e o rastreio são em memória | RM-50 |
-| Dois arquivos acima de 600 linhas no produto (`timer_update_check_orchestrator` 611, `email_delivery_service` 603) | o `_check_and_sync` (cerca de 450 linhas) é a sequência da rodada; quebrá-lo seria reescrever, fora de uma divisão sem mudança de comportamento | RM-41 |
-| O `field_sync_job.workflow_check` reexporta nomes privados do produto | testes e notebooks os usam; a lógica é do produto | RM-50 |
+| El puerto de correo lo publica el canal (`davbr_notifications.ports.EmailSenderPort`), no quien lo usa | el contrato es igual para cada producto y el failover depende de él | ADR 018 |
+| `application/` de campo usa `PolledFeature` de `davbr_arcgis.models` | campo es un producto ArcGIS por definición; el modelo es puro. **No copiar** en un producto que no sea ArcGIS | `pure_modules`, R9 |
+| Dos motores Delta (Spark y delta-rs) para cada tabla | elegir uno cambia producción; es una decisión con mediciones, no refactorización | ADR 016, RM-70 (D9) |
+| El modo local usa SQLite para checkpoint y lease | el estado persiste entre ejecuciones locales; los logs y el rastreo están en memoria | RM-50 |
+| Dos archivos de más de 600 líneas en el producto (`timer_update_check_orchestrator` 611, `email_delivery_service` 603) | `_check_and_sync` (unas 450 líneas) es la secuencia de la ejecución; dividirlo sería reescribir, fuera de una división sin cambio de comportamiento | RM-41 |
+| `field_sync_job.workflow_check` reexporta nombres privados del producto | los usan pruebas y notebooks; la lógica pertenece al producto | RM-50 |
 
 ---
 
-## 10. Como contribuir sem quebrar a arquitetura
+## 10. Cómo contribuir sin romper la arquitectura
 
-### 10.1 Antes de qualquer coisa
+### 10.1 Antes de cualquier cosa
 
 ```bash
-uv sync --all-groups          # sempre com os grupos: sem eles o grupo test some
-uv run dev check              # manifesto, gerados, import-linter e mypy
-uv run dev test --affected    # testes do que a sua branch tocou
-uv run pytest -m paridade -q  # se mexeu no fluxo do campo
+uv sync --all-groups          # siempre con los grupos: sin ellos desaparece el grupo test
+uv run dev check              # manifiesto, generados, import-linter y mypy
+uv run dev test --affected    # pruebas de lo que tocó tu rama
+uv run pytest -m paridade -q  # si modificaste el flujo de campo
 ```
 
-Convenções: Conventional Commits em português; identificadores em inglês, comentários e docs em
-português; sem emoji em código, commit ou PR; sem nome de cliente em lugar nenhum do repositório.
+Convenciones: Conventional Commits en portugués; identificadores en inglés, comentarios y
+documentación en portugués; sin emojis en código, commits o PR; sin nombres de clientes en ningún
+lugar del repositorio.
 
-### 10.2 Caso A: mudar algo no campo
+### 10.2 Caso A: cambiar algo en campo
 
-1. Ache a camada pela tabela da seção 5. Regra pura vai para `domain/`; coordenação, para a etapa
-   certa de `application/`; tecnologia, para `adapters/`.
-2. Precisa de algo novo de fora? **Crie a porta em `ports/`** e o adapter em `adapters/`. Monte no
-   `wiring/` do app. Nunca importe um cliente de integração em `application/`.
-3. Mudou a API pública (`__all__`)? Atualize o teste de API pública no mesmo PR e suba a versão
-   (`dev bump field-automation minor`).
+1. Encuentra la capa mediante la tabla de la sección 5. La regla pura va a `domain/`; la
+   coordinación, a la etapa correcta de `application/`; la tecnología, a `adapters/`.
+2. ¿Necesitas algo nuevo del exterior? **Crea el puerto en `ports/`** y el adapter en `adapters/`.
+   Constrúyelo en el `wiring/` de la app. Nunca importes un cliente de integración en `application/`.
+3. ¿Cambió la API pública (`__all__`)? Actualiza la prueba de API pública en el mismo PR e
+   incrementa la versión (`dev bump field-automation minor`).
 
-### 10.3 Caso B: um produto novo
+### 10.3 Caso B: un producto nuevo
 
-Exemplo: o pipeline Fabric de catálogo ESG.
+Ejemplo: el pipeline Fabric de catálogo ESG.
 
 ```bash
 uv run dev new product esg-rating --product esg-rating \
     --depends-on platform fabric workflow-execution incremental-processing tabular-export
 uv run dev new app esg-rating/catalog-etl --product esg-rating --runtime fabric-job \
     --depends-on esg-rating platform fabric workflow-execution incremental-processing
-uv run dev gen      # .importlinter e CODEOWNERS
+uv run dev gen      # .importlinter y CODEOWNERS
 uv run dev check
 ```
 
-Depois:
+Después:
 
-1. **Vocabulário no produto.** O que é "catálogo", "avaliação", "emissor" fica em
-   `products/esg-rating/domain/`. Nada disso sobe para `libs/`.
-2. **Reuse as garantias.** Checkpoint: use `davbr_incremental_processing` com
-   `SimpleCheckpointKeyCodec` e os nomes de coluna genéricos; **não** copie o codec legado do campo.
-   Lease e logs: `davbr_workflow_execution`, registrando o seu handler por tipo (`str`).
-3. **Namespace de tabela.** Passe um `namespace` próprio em todo adapter de lib de domínio no
-   `wiring/` do app. Sem isso, dois produtos no mesmo Lakehouse misturam tabelas (R6).
-4. **Declare as tabelas** que o produto grava em `data.tables_owned` do `unit.yaml`.
-5. **Composition root no app**: `settings.py` lê o ambiente, `wiring/` monta, o produto recebe tudo
-   por construtor.
-6. **Configuração de cliente fora do código**: OneLake ou Key Vault por ambiente; no repositório só
-   schema e exemplos sintéticos.
-7. **Não importe o campo.** Precisou de algo do campo? Aplique as quatro perguntas: se passar, mova
-   para `libs/` (com o dono da lib); se não passar, escreva a sua versão.
+1. **Vocabulario en el producto.** Qué es «catálogo», «evaluación», «emisor» queda en
+   `products/esg-rating/domain/`. Nada de eso sube a `libs/`.
+2. **Reutiliza las garantías.** Checkpoint: usa `davbr_incremental_processing` con
+   `SimpleCheckpointKeyCodec` y los nombres de columna genéricos; **no** copies el codec heredado
+   de campo. Lease y logs: `davbr_workflow_execution`, registrando tu handler por tipo (`str`).
+3. **Namespace de tabla.** Pasa un `namespace` propio en cada adapter de una librería de dominio
+   en el `wiring/` de la app. Sin esto, dos productos en el mismo Lakehouse mezclan tablas (R6).
+4. **Declara las tablas** que escribe el producto en `data.tables_owned` de `unit.yaml`.
+5. **Composition root en la app**: `settings.py` lee el entorno, `wiring/` construye, el producto
+   recibe todo por constructor.
+6. **Configuración de cliente fuera del código**: OneLake o Key Vault por entorno; en el
+   repositorio solo schema y ejemplos sintéticos.
+7. **No importes campo.** ¿Necesitas algo de campo? Aplica las cuatro preguntas: si pasa, muévelo
+   a `libs/` (con el responsable de la librería); si no pasa, escribe tu versión.
 
-### 10.4 Caso C: promover código para `libs/`
+### 10.4 Caso C: promover código a `libs/`
 
-1. Responda às quatro perguntas por escrito no PR.
-2. Tire o vocabulário de produto da API **antes** de mover (o motor de PDF é o modelo: o produto
-   converte o formato dele no formato neutro da lib, num adapter do produto).
-3. Mova com `git mv` (o histórico vem junto) e troque o import de **todos** os consumidores no mesmo
-   PR, notebooks inclusive (ADR 015). Sem shim, salvo consumidor fora do repositório.
-4. A lib nasce `pilot`, com README dizendo o que faz e **o que não faz**, teste de API pública e
-   teste de contrato se tiver adapters.
+1. Responde a las cuatro preguntas por escrito en el PR.
+2. Retira el vocabulario de producto de la API **antes** de mover (el motor de PDF es el modelo:
+   el producto convierte su formato al formato neutro de la librería, en un adapter del producto).
+3. Mueve con `git mv` (el historial viene con él) y cambia el import de **todos** los consumidores
+   en el mismo PR, incluidos los notebooks (ADR 015). Sin shim, salvo consumidor fuera del repositorio.
+4. La librería nace `pilot`, con README que indique qué hace y **qué no hace**, prueba de API
+   pública y prueba de contrato si tiene adapters.
 
-### 10.5 Caso D: uma tabela nova
+### 10.5 Caso D: una tabla nueva
 
-1. Escolha o dono: a tabela é de quem tem a garantia (uma lib de domínio ou o produto).
-2. Escreva o adapter **nos dois motores** enquanto o D9 não for decidido, mais o de memória.
-3. O adapter Spark garante a própria tabela (`ensure_table`, sobre `davbr_fabric.delta.table_bootstrap`).
-   O `01_setup_lakehouse` do app passa a listá-la em `commands/setup_lakehouse`.
-4. Teste de contrato rodando contra todos os adapters.
-5. `namespace` desde o primeiro dia.
+1. Elige al responsable: la tabla pertenece a quien tiene la garantía (una librería de dominio o el producto).
+2. Escribe el adapter **en ambos motores** mientras no se decida D9, más el de memoria.
+3. El adapter Spark garantiza su propia tabla (`ensure_table`, sobre `davbr_fabric.delta.table_bootstrap`).
+   `01_setup_lakehouse` de la app pasa a enumerarla en `commands/setup_lakehouse`.
+4. Prueba de contrato ejecutada contra todos los adapters.
+5. `namespace` desde el primer día.
 
-### 10.6 Caso E: uma integração nova
+### 10.6 Caso E: una integración nueva
 
-`dev new integration <sistema>`. Cliente REST, autenticação e modelos do sistema. Declare em
-`pure_modules` só o que não faz I/O. Nada de "quando chamar": isso é do produto.
+`dev new integration <sistema>`. Cliente REST, autenticación y modelos del sistema. Declara en
+`pure_modules` solo lo que no hace I/O. Nada de «cuándo llamar»: eso corresponde al producto.
 
-### 10.7 Checklist de revisão de PR
+### 10.7 Lista de comprobación de revisión de PR
 
-- [ ] O arquivo está na unidade e na camada certas (árvore 4.4 e tabela 5.1)?
-- [ ] `dev check` verde, sem editar `.importlinter` ou `CODEOWNERS` à mão?
-- [ ] Nenhum `if cliente == ...` e nenhum nome de cliente?
-- [ ] Ambiente lido só no `settings.py` do app?
-- [ ] API pública mudou? Teste de API e versão atualizados?
-- [ ] Mudou comportamento do campo? Paridade verde, ou golden regenerado com justificativa?
-- [ ] Adapter novo nos dois motores e no de memória, com teste de contrato?
-- [ ] Arquivo do app abaixo de 300 linhas; do produto ou lib abaixo de 600?
-- [ ] PR pequeno (a `main` é a base de todos)?
+- [ ] ¿El archivo está en la unidad y capa correctas (árbol 4.4 y tabla 5.1)?
+- [ ] ¿`dev check` en verde, sin editar `.importlinter` o `CODEOWNERS` a mano?
+- [ ] ¿Ningún `if cliente == ...` ni ningún nombre de cliente?
+- [ ] ¿Entorno leído solo en `settings.py` de la app?
+- [ ] ¿Cambió la API pública? ¿Prueba de API y versión actualizadas?
+- [ ] ¿Cambió el comportamiento de campo? ¿Paridad en verde, o golden regenerado con justificación?
+- [ ] ¿Adapter nuevo en ambos motores y en memoria, con prueba de contrato?
+- [ ] ¿Archivo de la app por debajo de 300 líneas; del producto o librería por debajo de 600?
+- [ ] ¿PR pequeño (`main` es la base de todos)?
 
-### 10.8 Anti-padrões que a revisão deve barrar
+### 10.8 Antipatrones que la revisión debe bloquear
 
-| Anti-padrão | Por que é ruim | O certo |
+| Antipatrón | Por qué es malo | Lo correcto |
 |---|---|---|
-| "Vou pôr no `platform`, é genérico" | o `platform` vira o novo `davbrcore` | as quatro perguntas e o tipo certo (capability? domain?) |
-| Pasta `utils/`, `common/`, `core/` ou `adapters/` de topo | lugar sem dono atrai tudo | a unidade que usa |
-| Ler `os.environ` numa lib ou no produto | o teste depende da máquina; o valor real some do diagnóstico | valor por construtor, lido no `settings.py` |
-| `datetime.now()` em `domain/` | regra que depende de quando roda não é testável | relógio injetado (`utc_now` no app ou na application) |
-| Importar o client de integração em `application/` | a regra fica presa à tecnologia | porta em `ports/`, adapter em `adapters/` |
-| Produto importando outro produto | release acoplado | promover para `libs/` |
-| Copiar o codec ou o mapa de colunas legado do campo num produto novo | perpetua o formato antigo | nomes genéricos |
-| Notebook com regra de negócio | não tem teste, não tem revisão de verdade | caso de uso no produto; o notebook só chama |
+| «Lo pondré en `platform`, es genérico» | `platform` se convierte en el nuevo `davbrcore` | las cuatro preguntas y el tipo correcto (¿capability? ¿domain?) |
+| Carpeta `utils/`, `common/`, `core/` o `adapters/` de nivel superior | un lugar sin responsable atrae todo | la unidad que lo usa |
+| Leer `os.environ` en una librería o en el producto | la prueba depende de la máquina; el valor real desaparece del diagnóstico | valor por constructor, leído en `settings.py` |
+| `datetime.now()` en `domain/` | una regla que depende de cuándo se ejecuta no se puede probar | reloj inyectado (`utc_now` en la app o application) |
+| Importar el client de integración en `application/` | la regla queda ligada a la tecnología | puerto en `ports/`, adapter en `adapters/` |
+| Un producto importando otro | release acoplado | promover a `libs/` |
+| Copiar el codec o mapa de columnas heredado de campo en un producto nuevo | perpetúa el formato antiguo | nombres genéricos |
+| Notebook con regla de negocio | no tiene pruebas ni revisión real | caso de uso en el producto; el notebook solo llama |
 
 ---
 
-## 11. Versão, build, release e deploy
+## 11. Versión, build, release y despliegue
 
-### 11.1 Versão independente por unidade (ADR 002)
+### 11.1 Versión independiente por unidad (ADR 002)
 
-Cada unidade tem a sua versão no próprio `pyproject.toml`. `dev bump <unidade> minor` mexe em um
-arquivo só. As dependências internas são **sem pino** (o workspace e o `uv.lock` resolvem), então
-subir uma lib não obriga ninguém a editar a declaração.
+Cada unidad tiene su versión en su propio `pyproject.toml`. `dev bump <unidade> minor` modifica un
+solo archivo. Las dependencias internas **no tienen versión fijada** (el workspace y `uv.lock`
+resuelven), por lo que incrementar una librería no obliga a nadie a editar la declaración.
 
-O número **não** é o que garante segurança. A segurança vem de duas coisas: o release testa o fecho
-inteiro do app antes de subir, e as fronteiras limitam o raio de explosão de uma mudança.
+El número **no** es lo que garantiza la seguridad. Esta viene de dos cosas: el release prueba todo
+el conjunto de dependencias de la app antes de incrementar su versión, y los límites reducen el
+alcance de un cambio.
 
-### 11.2 Um lock só, Python 3.13 (ADR 010)
+### 11.2 Un solo lock, Python 3.13 (ADR 010)
 
-Um workspace `uv` e um `uv.lock` para o repositório inteiro: uma versão de cada biblioteca externa,
-uma atualização de segurança para todos. Produto ganha lock próprio só se o `uv lock` não resolver,
-e com ADR.
+Un workspace `uv` y un `uv.lock` para todo el repositorio: una versión de cada biblioteca externa,
+una actualización de seguridad para todos. Un producto solo obtiene su propio lock si `uv lock` no
+puede resolver, y con una ADR.
 
-### 11.3 Do código ao Fabric
+### 11.3 Del código a Fabric
 
 ```text
-uv run dev release field-sync-job patch   testa o fecho e a paridade, sobe o app, ensaia o build
-                                          e grava .releases/field-sync-job.json (sem hash)
-PR com o bump e o manifesto               o CI constrói os wheels uma vez (Linux), guarda o
-                                          artefato e simula a promoção
-merge na main                             release.yml: não constrói nada; acha o artefato da
-                                          árvore, confere e cria a tag field-sync-job@X.Y.Z
-                                          e o GitHub Release
-homologação e produção (manuais)          publica no Built-in e roda o smoke; o mesmo artefato
+uv run dev release field-sync-job patch   prueba las dependencias y paridad, incrementa la versión de la app,
+                                          ensaya el build y guarda .releases/field-sync-job.json (sin hash)
+PR con el bump y el manifiesto            CI construye los wheels una vez (Linux), guarda el
+                                          artefacto y simula la promoción
+merge en main                             release.yml: no construye nada; encuentra el artefacto del
+                                          árbol, comprueba y crea la etiqueta field-sync-job@X.Y.Z
+                                          y el GitHub Release
+homologación y producción (manuales)      publica en Built-in y ejecuta el smoke; el mismo artefacto
 ```
 
-- **Sobe o fecho inteiro**, inclusive o que não mudou de número: o incidente de 2026-09-01 foi um
-  wheel com o mesmo número e conteúdo diferente. O BOM (no artefato e no GitHub Release) tem o
-  sha256 de cada wheel, e o `bom_install.py` recusa wheel que não confere.
-- **Apaga** os wheels antigos das nossas unidades; **preserva** terceiros (`reportlab`).
-- **Ambientes são promoção do mesmo artefato**, não builds diferentes.
-- O app sobe de versão **só** no release. Publicar um wheel solto fora de um release é o jeito de
-  quebrar produção em silêncio.
+- **Sube todo el conjunto de dependencias**, incluido lo que no cambió de número: el incidente del
+  2026-09-01 fue un wheel con el mismo número y contenido diferente. El BOM (en el artefacto y en
+  GitHub Release) tiene el sha256 de cada wheel, y `bom_install.py` rechaza un wheel que no coincide.
+- **Elimina** los wheels antiguos de nuestras unidades; **conserva** los de terceros (`reportlab`).
+- **Los entornos son promoción del mismo artefacto**, no builds diferentes.
+- La app incrementa su versión **solo** en el release. Publicar un wheel suelto fuera de un release
+  es la forma de romper producción en silencio.
 
 ---
 
-## 12. Como a arquitetura escala
+## 12. Cómo escala la arquitectura
 
-### 12.1 Mais produtos
+### 12.1 Más productos
 
-Um produto novo custa: um `products/<p>` e um `apps/<p>/<app>`, gerados pelo `dev new`, mais a
-regra dele. Ele **reaproveita** platform, integrações, capabilities e domains sem copiar. As
-simulações da fila:
+Un producto nuevo cuesta: un `products/<p>` y un `apps/<p>/<app>`, generados por `dev new`, más su
+regla. **Reutiliza** platform, integraciones, capabilities y domains sin copiar. Las simulaciones de la cola:
 
-| Produto | Usa | Não usa | Atende? |
+| Producto | Usa | No usa | ¿Cumple? |
 |---|---|---|---|
-| Novo cliente de campo | só configuração (workflow JSON no OneLake) | código novo | sim; `if cliente` no código é defeito |
-| Pipeline Fabric de catálogo ESG | platform, fabric, workflow-execution, incremental-processing, tabular-export | arcgis, field-automation | sim, com namespace e checkpoint genérico (prontos) |
-| API web com PDF (ESG) | platform, document-rendering, notifications, artifact-lifecycle | arcgis, Spark | sim desde a entrada neutra do motor de PDF (RM-23) |
-| Site | erm-design-system | Python | sim |
+| Nuevo cliente de campo | solo configuración (workflow JSON en OneLake) | código nuevo | sí; `if cliente` en el código es un defecto |
+| Pipeline Fabric de catálogo ESG | platform, fabric, workflow-execution, incremental-processing, tabular-export | arcgis, field-automation | sí, con namespace y checkpoint genérico (preparados) |
+| API web con PDF (ESG) | platform, document-rendering, notifications, artifact-lifecycle | arcgis, Spark | sí desde la entrada neutra del motor de PDF (RM-23) |
+| Sitio | erm-design-system | Python | sí |
 
-### 12.2 Mais pessoas
+### 12.2 Más personas
 
-- **Dono por unidade** (CODEOWNERS gerado): o time do ESG aprova o ESG; a plataforma aprova as libs.
-- **Arquivos pequenos e etapas com contrato**: duas pessoas trabalham no mesmo produto sem conflito.
-- **PR pequeno direto na `main`** (trunk-based): trabalho de um produto não espera o de outro.
+- **Responsable por unidad** (CODEOWNERS generado): el equipo de ESG aprueba ESG; la plataforma aprueba las librerías.
+- **Archivos pequeños y etapas con contrato**: dos personas trabajan en el mismo producto sin conflictos.
+- **PR pequeño directamente a `main`** (trunk-based): el trabajo de un producto no espera al de otro.
 
-### 12.3 Mais CI
+### 12.3 Más CI
 
-O CI roda só as unidades afetadas pelo diff, pelo grafo do manifesto. A ADR 011 fixa o gatilho para
-trocar a ferramenta própria pelo **moon** (cache e grafo de tarefas): CI de PR acima de 15 minutos.
+CI ejecuta solo las unidades afectadas por el diff, mediante el grafo del manifiesto. La ADR 011
+fija la condición para cambiar la herramienta propia por **moon** (caché y grafo de tareas): CI de
+PR de más de 15 minutos.
 
-### 12.4 Mais dados
+### 12.4 Más datos
 
-- Toda lib de domínio aceita `namespace`: vários produtos no mesmo Lakehouse sem colidir.
-- O checkpoint genérico aceita qualquer `source_id`/`stream_id`, com chave e colunas injetadas.
-- Adapters para Spark, delta-rs, SQL e memória: o produto escolhe o motor pelo ambiente.
+- Cada librería de dominio acepta `namespace`: varios productos en el mismo Lakehouse sin colisiones.
+- El checkpoint genérico acepta cualquier `source_id`/`stream_id`, con clave y columnas inyectadas.
+- Adapters para Spark, delta-rs, SQL y memoria: el producto elige el motor según el entorno.
 
-### 12.5 Mais isolamento (microserviço)
+### 12.5 Más aislamiento (microservicio)
 
-ADR 003: microserviço é **opção de extração caso a caso, não meta**. O desenho já tem as costuras
-para extrair: portas (`Protocol`) viram contrato de rede, o `WorkflowRunner` recebe descritores
-opacos, as fronteiras estão travadas. Extrair tudo por princípio entregaria um **monólito
-distribuído**: o mesmo acoplamento, agora com latência e falha parcial.
+ADR 003: un microservicio es una **opción de extracción caso por caso, no una meta**. El diseño ya
+tiene las conexiones para extraer: los puertos (`Protocol`) se convierten en contratos de red,
+`WorkflowRunner` recibe descriptores opacos, los límites están impuestos. Extraer todo por
+principio produciría un **monolito distribuido**: el mismo acoplamiento, ahora con latencia y fallos parciales.
 
-Para isolamento contratual de cliente, a ADR 014 prevê: o produto daquele cliente vai para
-repositório próprio e consome `libs/` por feed interno.
+Para el aislamiento contractual de un cliente, la ADR 014 prevé: el producto de ese cliente va a
+un repositorio propio y consume `libs/` por un feed interno.
 
 ---
 
-## 13. Riscos, custos e o que fazer com eles
+## 13. Riesgos, costos y qué hacer con ellos
 
-| # | Risco ou custo | Estado | Mitigação |
+| # | Riesgo o costo | Estado | Mitigación |
 |---|---|---|---|
-| R1 | motor de PDF com entrada em formato de survey | **resolvido** (RM-23: `RenderData`) | — |
-| R2 | renderizadores usando privado do motor | **resolvido** (`RenderContext`; gate `test_renderizador_sem_acesso_privado`) | — |
-| R3 | `barcodes.py` nasceu do ID da amostra do COC | **aberto**: o módulo ainda descreve amostra em comentários e textos | revisar quando um segundo produto usar a seção `barcode_list` |
-| R4 | generalizar checkpoint e artefato sem mudar tabela | **resolvido** (codec e mapa de colunas injetados; teste trava a linha gravada) | — |
-| R5 / D9 | dois motores Delta: todo adapter em dobro, divergências | **aberto, por decisão** | teste de contrato comum; escolher com medição na RM-70 |
-| R6 | tabelas sem namespace | **resolvido** (`namespace` em todo adapter) | — |
-| R7 | `davbr_platform` virar depósito | **permanente** | README "o que não entra", CODEOWNERS da plataforma |
-| R8 | lib desenhada sem segundo consumidor | **permanente** | revisar API olhando a fila; porta irmã para canal novo |
-| R9 | copiar o uso de modelos ArcGIS em `application/` | **permanente** | regra escrita; só produto "do sistema" usa |
-| R10 | produto num pacote só (cerca de 12 mil linhas) | **controlado** | contratos de etapa; separar quando precisar de release próprio |
-| — | um lock só: um conflito de dependência trava todos | baixo hoje | lock próprio com ADR, se provado |
-| — | trunk-based: erro que passe pelo CI cai na base de todos | inerente | PR pequeno, gates fortes, flag para trabalho incompleto |
-| — | o histórico do git ainda tem dado de cliente | **aberto** | reescrever o histórico é decisão do dono |
-| — | regra de negócio em notebook de manutenção | **aberto** | spec própria (próxima etapa) |
-| — | paridade cobre os caminhos dos goldens, não todos | inerente | caracterização antes de mexer em caminho sem golden |
+| R1 | motor de PDF con entrada en formato de survey | **resuelto** (RM-23: `RenderData`) | — |
+| R2 | renderizadores usando partes privadas del motor | **resuelto** (`RenderContext`; gate `test_renderizador_sem_acesso_privado`) | — |
+| R3 | `barcodes.py` nació del ID de la muestra del COC | **abierto**: el módulo todavía describe la muestra en comentarios y textos | revisar cuando un segundo producto use la sección `barcode_list` |
+| R4 | generalizar checkpoint y artefacto sin cambiar la tabla | **resuelto** (codec y mapa de columnas inyectados; una prueba protege la fila guardada) | — |
+| R5 / D9 | dos motores Delta: cada adapter por duplicado, divergencias | **abierto, por decisión** | prueba de contrato común; elegir con mediciones en RM-70 |
+| R6 | tablas sin namespace | **resuelto** (`namespace` en cada adapter) | — |
+| R7 | `davbr_platform` se convierte en un depósito | **permanente** | README «lo que no entra», CODEOWNERS de la plataforma |
+| R8 | librería diseñada sin segundo consumidor | **permanente** | revisar la API mirando la cola; puerto hermano para un canal nuevo |
+| R9 | copiar el uso de modelos ArcGIS en `application/` | **permanente** | regla escrita; solo la usa un producto «del sistema» |
+| R10 | producto en un solo paquete (unas 12 mil líneas) | **controlado** | contratos de etapa; separar cuando necesite release propio |
+| — | un solo lock: un conflicto de dependencia bloquea a todos | bajo hoy | lock propio con ADR, si se demuestra |
+| — | trunk-based: un error que pase CI cae en la base de todos | inherente | PR pequeño, gates fuertes, flag para trabajo incompleto |
+| — | el historial de git todavía tiene datos de clientes | **abierto** | reescribir el historial es decisión del responsable |
+| — | regla de negocio en notebook de mantenimiento | **abierto** | spec propia (siguiente etapa) |
+| — | la paridad cubre las rutas de los goldens, no todas | inherente | caracterización antes de modificar una ruta sin golden |
 
-### O custo honesto da arquitetura
+### El costo honesto de la arquitectura
 
-- **Mais arquivos e mais indireção.** Achar "onde acontece" exige saber as camadas. Esta aula e o
-  mapa da KB existem para isso.
-- **Mais wheels no deploy** (13 hoje). Compensado pelo deploy por fecho, com BOM e hash.
-- **Ponte entre formatos** (produto ↔ lib). É o preço de a lib não conhecer o produto.
-- **Adapters em dobro** até o D9.
-
----
-
-## 14. Perguntas difíceis, com resposta
-
-**"Por que monorepo e não um repositório por produto?"**
-Porque o que os produtos compartilham (checkpoint, lease, PDF, e-mail, Fabric) é muito e muda junto
-com quem usa. Num repositório por produto, cada mudança de lib vira release, publicação em feed e
-atualização em N repositórios. No monorepo, a mudança e todos os consumidores entram no mesmo PR, com
-os testes de todos. A exceção (cliente com exigência contratual de isolamento) está prevista na
-ADR 014.
-
-**"Monorepo não vira um monólito?"**
-Não, se as fronteiras forem fiscalizadas por ferramenta. Aqui são: 33 contratos de import gerados
-do manifesto, regra D1 validada, CODEOWNERS por unidade, versão e release por unidade. Monólito é
-quando qualquer coisa importa qualquer coisa; aqui um import errado reprova o CI.
-
-**"Por que não microserviços?"**
-Ver 12.5 e ADR 003. Temos as costuras para extrair; extrair sem motivo é pagar rede, falha parcial e
-operação por um acoplamento que continuaria lá.
-
-**"Por que o produto de campo é um pacote só, com 12 mil linhas?"**
-ADR 013. Cada wheel a mais é mais um arquivo no Fabric e mais um ponto de incidente de deploy. O
-paralelismo vem das pastas, dos contratos de etapa e do CODEOWNERS. Se uma etapa precisar de
-release próprio, ela sai como pacote sem refatorar.
-
-**"Por que tantas libs pequenas, então?"**
-Porque cada lib tem um consumidor diferente em potencial e uma razão diferente para mudar: o PDF
-muda com layout, o checkpoint com garantia de dado, o ArcGIS com a API da Esri. Um pacote "core"
-com tudo fazia o ESG levar o ArcGIS junto.
-
-**"Por que a porta é de quem usa? Não é duplicação?"**
-É de propósito. Se a lib de checkpoint impusesse o formato do campo, o ESG gravaria `survey_id`. Com
-a porta do lado de quem usa e uma ponte no adapter, a lib fica genérica e cada produto fala a
-própria língua. A única exceção (e-mail) está registrada e justificada (ADR 018).
-
-**"Por que manter Spark e delta-rs ao mesmo tempo?"**
-Escolher um muda o comportamento de produção (lease, CAS, lote de etapas divergem). Refatoração
-estrutural não decide isso. O custo em dobro é conhecido e temporário, com teste de contrato comum
-até a decisão D9 (ADR 016).
-
-**"Por que não usar o moon ou o Nx desde já?"**
-ADR 011. A ferramenta própria resolve afetados, geração e release sem dependência nova. O gatilho
-para trocar está escrito (CI de PR acima de 15 minutos), e o manifesto `unit.yaml` continua sendo a
-fonte das regras com qualquer ferramenta.
-
-**"O que impede alguém de furar a arquitetura?"**
-Os fiscais da seção 6. Furar exige editar o `unit.yaml` (que tem a plataforma como dona no
-CODEOWNERS) ou o gerado (que o `dev check` detecta). O que a ferramenta não pega (lugar errado para
-uma regra, abstração prematura) é o papel da revisão, com o checklist 10.7.
-
-**"Como sei que a refatoração não mudou o comportamento?"**
-Paridade: rodadas inteiras do campo gravadas como golden antes da refatoração e comparadas a cada
-commit. Mais de 4000 testes, bandit contra baseline e smoke no Fabric (homologação) antes de
-produção. Os pontos em que o comportamento mudou de propósito (achados A11, A12, A13) foram
-corrigidos em commits próprios, antes dos movimentos.
-
-**"E se um produto novo precisar de algo que só o campo tem?"**
-As quatro perguntas. Se for genérico, sobe para `libs/` com o vocabulário removido (como o motor de
-PDF). Se não for, o produto novo escreve a dele. Nunca importa o campo.
-
-**"Onde fica a configuração de cada cliente?"**
-Fora do código: workflows no OneLake de cada ambiente (`WORKFLOWS_DIR`), segredos no Key Vault (um
-por sistema, mapa em `vaults.py`). No repositório, só schema e exemplos sintéticos (ADR 014).
-
-**"Quanto custa um produto novo?"**
-O esqueleto sai em minutos (`dev new product`, `dev new app`). O custo real é a regra do produto e o
-`wiring/` do app. O que o campo levou meses para acertar (não rodar duas vezes, não perder mudança,
-rastrear o que foi entregue, PDF a partir de JSON) vem pronto.
-
-**"O que acontece se o Fabric mudar ou sair?"**
-O Fabric está concentrado em `davbr_fabric`, nos adapters Spark e delta-rs das libs de domínio e no
-`wiring/` do app. As regras e os casos de uso não mudam. Os adapters SQLite, SQL e memória já
-existem e são exercitados no CI, o que mostra que as libs não dependem do Fabric.
-
-**"Qual o maior risco hoje?"**
-Três: decidir o motor Delta (D9) antes que a divergência cresça; a regra de negócio que ainda mora
-em notebook de manutenção; e o dado de cliente no histórico do git.
+- **Más archivos y más indirección.** Encontrar «dónde ocurre» exige conocer las capas. Esta clase
+  y el mapa de la KB existen para eso.
+- **Más wheels en el despliegue** (13 hoy). Compensado por el despliegue del conjunto, con BOM y hash.
+- **Puente entre formatos** (producto ↔ librería). Es el precio de que la librería no conozca el producto.
+- **Adapters por duplicado** hasta D9.
 
 ---
 
-## 15. Glossário e onde ler mais
+## 14. Preguntas difíciles, con respuesta
 
-| Termo | Significado |
+**«¿Por qué un monorepositorio y no un repositorio por producto?»**
+Porque lo que comparten los productos (checkpoint, lease, PDF, correo, Fabric) es mucho y cambia
+junto con quien lo usa. En un repositorio por producto, cada cambio de librería se convierte en
+release, publicación en feed y actualización en N repositorios. En el monorepositorio, el cambio y
+todos los consumidores entran en el mismo PR, con las pruebas de todos. La excepción (cliente con
+exigencia contractual de aislamiento) está prevista en la ADR 014.
+
+**«¿El monorepositorio no se convierte en un monolito?»**
+No, si los límites están supervisados por herramientas. Aquí lo están: 33 contratos de import
+generados del manifiesto, regla D1 validada, CODEOWNERS por unidad, versión y release por unidad.
+Monolito es cuando cualquier cosa importa cualquier cosa; aquí un import incorrecto hace fallar CI.
+
+**«¿Por qué no microservicios?»**
+Véanse 12.5 y ADR 003. Tenemos las conexiones para extraer; extraer sin motivo es pagar red, fallos
+parciales y operación por un acoplamiento que seguiría existiendo.
+
+**«¿Por qué el producto de campo es un solo paquete con 12 mil líneas?»**
+ADR 013. Cada wheel adicional es un archivo más en Fabric y un punto más de incidentes de despliegue.
+El paralelismo viene de las carpetas, los contratos de etapa y CODEOWNERS. Si una etapa necesita
+release propio, sale como paquete sin refactorizar.
+
+**«¿Por qué tantas librerías pequeñas, entonces?»**
+Porque cada librería tiene un consumidor potencial diferente y un motivo diferente para cambiar:
+el PDF cambia con el diseño, el checkpoint con la garantía de datos, ArcGIS con la API de Esri. Un
+paquete «core» con todo hacía que ESG se llevara ArcGIS.
+
+**«¿Por qué el puerto pertenece a quien lo usa? ¿No es duplicación?»**
+Es deliberado. Si la librería de checkpoint impusiera el formato de campo, ESG guardaría `survey_id`.
+Con el puerto del lado de quien lo usa y un puente en el adapter, la librería sigue siendo genérica
+y cada producto habla su propio idioma. La única excepción (correo) está registrada y justificada (ADR 018).
+
+**«¿Por qué mantener Spark y delta-rs al mismo tiempo?»**
+Elegir uno cambia el comportamiento de producción (lease, CAS, lotes de etapas divergen). Una
+refactorización estructural no decide eso. El costo doble es conocido y temporal, con una prueba de
+contrato común hasta la decisión D9 (ADR 016).
+
+**«¿Por qué no usar moon o Nx desde ahora?»**
+ADR 011. La herramienta propia resuelve afectados, generación y release sin dependencias nuevas.
+La condición para cambiar está escrita (CI de PR de más de 15 minutos), y el manifiesto `unit.yaml`
+sigue siendo la fuente de las reglas con cualquier herramienta.
+
+**«¿Qué impide que alguien se salte la arquitectura?»**
+Las comprobaciones de la sección 6. Saltársela exige editar `unit.yaml` (que tiene a la plataforma
+como responsable en CODEOWNERS) o los generados (que `dev check` detecta). Lo que la herramienta no
+detecta (lugar incorrecto para una regla, abstracción prematura) corresponde a la revisión, con la
+lista de comprobación 10.7.
+
+**«¿Cómo sé que la refactorización no cambió el comportamiento?»**
+Paridad: ejecuciones completas de campo guardadas como golden antes de la refactorización y
+comparadas en cada commit. Más de 4000 pruebas, bandit frente a baseline y smoke en Fabric
+(homologación) antes de producción. Los puntos en que el comportamiento cambió deliberadamente
+(hallazgos A11, A12, A13) se corrigieron en commits propios antes de los movimientos.
+
+**«¿Y si un producto nuevo necesita algo que solo tiene campo?»**
+Las cuatro preguntas. Si es genérico, se promueve a `libs/` sin el vocabulario (como el motor de PDF).
+Si no lo es, el producto nuevo escribe el suyo. Nunca importa campo.
+
+**«¿Dónde está la configuración de cada cliente?»**
+Fuera del código: workflows en OneLake de cada entorno (`WORKFLOWS_DIR`), secretos en Key Vault
+(uno por sistema, mapa en `vaults.py`). En el repositorio, solo schema y ejemplos sintéticos (ADR 014).
+
+**«¿Cuánto cuesta un producto nuevo?»**
+El esqueleto sale en minutos (`dev new product`, `dev new app`). El costo real es la regla del
+producto y el `wiring/` de la app. Lo que campo tardó meses en acertar (no ejecutar dos veces, no
+perder cambios, rastrear lo entregado, PDF a partir de JSON) viene preparado.
+
+**«¿Qué pasa si Fabric cambia o desaparece?»**
+Fabric está concentrado en `davbr_fabric`, en los adapters Spark y delta-rs de las librerías de
+dominio y en el `wiring/` de la app. Las reglas y los casos de uso no cambian. Los adapters SQLite,
+SQL y memoria ya existen y se ejercitan en CI, lo que demuestra que las librerías no dependen de Fabric.
+
+**«¿Cuál es el mayor riesgo hoy?»**
+Tres: decidir el motor Delta (D9) antes de que crezca la divergencia; la regla de negocio que todavía
+vive en un notebook de mantenimiento; y los datos de clientes en el historial de git.
+
+---
+
+## 15. Glosario y dónde leer más
+
+| Término | Significado |
 |---|---|
-| Unidade | pasta com `unit.yaml`, pacote, testes e versão próprios |
-| `kind` | papel da unidade: platform, integration, capability, domain, product, app, web |
-| Composition root | o lugar que monta as peças concretas: o `wiring/` do app |
-| Porta / adapter | interface do que se precisa / implementação numa tecnologia |
-| Ponte | adapter do produto que traduz o formato do produto para o da lib |
-| Etapa | parte de `application/` com contrato de camada próprio |
-| Módulo puro | submódulo de integração sem I/O, importável fora de `adapters/` |
-| Fecho | o app e todas as suas dependências |
-| BOM | lista de wheels, versões e sha256 de um release |
-| Paridade | goldens de rodada inteira que provam que a refatoração não mudou comportamento |
-| Namespace | prefixo que separa as tabelas de cada produto no mesmo Lakehouse |
-| Lease / fencing token | trava de workflow com número crescente que invalida um dono antigo |
-| CAS | gravação condicionada à versão esperada; impede sobrescrever quem gravou antes |
-| Checkpoint | até onde um fluxo já processou |
-| Changeset | o que mudou numa layer e nos repeats desde o checkpoint |
-| Workflow | JSON que diz o que observar e que saídas gerar |
-| Layer / repeat | tabela do ArcGIS / tabela filha de perguntas repetidas |
+| Unidad | carpeta con `unit.yaml`, paquete, pruebas y versión propios |
+| `kind` | papel de la unidad: platform, integration, capability, domain, product, app, web |
+| Composition root | el lugar que construye las piezas concretas: el `wiring/` de la app |
+| Puerto / adapter | interfaz de lo que se necesita / implementación en una tecnología |
+| Puente | adapter del producto que traduce el formato del producto al de la librería |
+| Etapa | parte de `application/` con contrato de capa propio |
+| Módulo puro | submódulo de integración sin I/O, importable fuera de `adapters/` |
+| Conjunto de dependencias | la app y todas sus dependencias |
+| BOM | lista de wheels, versiones y sha256 de un release |
+| Paridad | goldens de ejecuciones completas que prueban que la refactorización no cambió el comportamiento |
+| Namespace | prefijo que separa las tablas de cada producto en el mismo Lakehouse |
+| Lease / fencing token | bloqueo de workflow con número creciente que invalida a un propietario anterior |
+| CAS | escritura condicionada a la versión esperada; impide sobrescribir a quien escribió antes |
+| Checkpoint | hasta dónde ha procesado un flujo |
+| Changeset | lo que cambió en una layer y en los repeats desde el checkpoint |
+| Workflow | JSON que indica qué observar y qué salidas generar |
+| Layer / repeat | tabla de ArcGIS / tabla hija de preguntas repetidas |
 
-Leitura, na ordem:
+Lectura, en orden:
 
-1. [ADRs 008 a 018](../kb/decisoes/README.md): as decisões, com opções e consequências.
-2. [Mapa do código](../kb/mapa-codigo.md): onde está cada coisa hoje.
-3. [Guia da estrutura alvo](../planning/refatoracao-monorepo/guia-estrutura-alvo.md): cada unidade,
-   arquivo por arquivo, e as simulações.
-4. [Decisão de desenho](../planning/refatoracao-monorepo/decisao-desenho-monorepo-multiproduto.md):
-   a árvore completa e as correções C01 a C23.
-5. [Status das specs](../planning/refatoracao-monorepo/specs/README.md): o que cada onda fez e o
-   que falta.
-6. [Versionamento e deploy](../versionamento-e-deploy.md) e [deploy/fabric](../../deploy/fabric/README.md).
-7. O README de cada unidade: o que ela faz e, principalmente, o que **não** faz.
+1. [ADR 008 a 018](../kb/decisoes/README.md): las decisiones, con opciones y consecuencias.
+2. [Mapa del código](../kb/mapa-codigo.md): dónde está cada cosa hoy.
+3. [Guía de la estructura objetivo](../planning/refatoracao-monorepo/guia-estrutura-alvo.md): cada
+   unidad, archivo por archivo, y las simulaciones.
+4. [Decisión de diseño](../planning/refatoracao-monorepo/decisao-desenho-monorepo-multiproduto.md):
+   el árbol completo y las correcciones C01 a C23.
+5. [Estado de las specs](../planning/refatoracao-monorepo/specs/README.md): qué hizo cada oleada y
+   qué falta.
+6. [Versionado y despliegue](../versionamento-e-deploy.md) y [deploy/fabric](../../deploy/fabric/README.md).
+7. El README de cada unidad: qué hace y, principalmente, qué **no** hace.
